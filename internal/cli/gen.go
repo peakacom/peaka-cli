@@ -46,6 +46,9 @@ type opSpec struct {
 	Waits bool
 	// Send replaces the one request at the end (a query save that may be refused for a membership disclosure).
 	Send func(o opSpec, c *callCtx, path string) error
+	// Keep, when set, keeps only the listed records it accepts: a filter the server does not take, applied to the
+	// whole list after its pages are walked. It reads the flags placed In "local".
+	Keep func(c *callCtx, record map[string]any) bool
 }
 
 // callCtx is the request being assembled.
@@ -54,7 +57,8 @@ type callCtx struct {
 	Params map[string]string // path parameters, resolved
 	Query  url.Values
 	Body   map[string]any
-	Path   string // template; Prepare may replace it, or empty it when there is nothing to send
+	Path   string            // template; Prepare may replace it, or empty it when there is nothing to send
+	Local  map[string]string // flags placed In "local": read by Prepare or Keep, never sent
 }
 
 // argSpec is one positional argument. Resolve turns the value into path
@@ -76,7 +80,7 @@ type flagSpec struct {
 	Short    string
 	Help     string
 	Kind     string // string (default), int, bool, strings, json, file (contents of a file, - for stdin)
-	In       string // body (default), query, path
+	In       string // body (default), query, path, local (kept in callCtx.Local, not sent)
 	Key      string // parameter/field name (default: Name in camelCase)
 	Required bool
 	Default  any
@@ -150,7 +154,7 @@ func (o opSpec) command() *cobra.Command {
 }
 
 func (o opSpec) run(cmd *cobra.Command, args []string, values []*flagValue, fromFile string, fields []string) error {
-	c := &callCtx{Args: args, Params: map[string]string{}, Query: url.Values{}, Body: map[string]any{}, Path: o.Path}
+	c := &callCtx{Args: args, Params: map[string]string{}, Query: url.Values{}, Body: map[string]any{}, Path: o.Path, Local: map[string]string{}}
 	if strings.Contains(o.Path, "{project}") {
 		p, err := rt.needProject()
 		if err != nil {
@@ -245,6 +249,8 @@ func (o opSpec) run(cmd *cobra.Command, args []string, values []*flagValue, from
 			}
 		case "path":
 			c.Params[key] = fmt.Sprint(val)
+		case "local":
+			c.Local[key] = fmt.Sprint(val)
 		default:
 			c.Body[key] = val
 		}
@@ -296,6 +302,10 @@ func (o opSpec) run(cmd *cobra.Command, args []string, values []*flagValue, from
 	if o.Send != nil {
 		return o.Send(o, c, path)
 	}
+	if o.Keep != nil {
+		return rt.callKeeping(o.Method, path, c.Query, payload, o.Unwrap, o.Fields, o.Empty, o.Waits,
+			func(record map[string]any) bool { return o.Keep(c, record) })
+	}
 	return rt.call(o.Method, path, c.Query, payload, o.Unwrap, o.Fields, o.Empty, o.Waits)
 }
 
@@ -306,6 +316,12 @@ func isLog(path string) bool {
 
 // call sends the request and prints the answer by the output contract.
 func (r *Runtime) call(method, path string, query url.Values, body any, unwrap string, fields []string, empty string, waits ...bool) error {
+	return r.callKeeping(method, path, query, body, unwrap, fields, empty, len(waits) > 0 && waits[0], nil)
+}
+
+// callKeeping is call, printing of the unwrapped list only the records keep accepts (all when keep is nil).
+func (r *Runtime) callKeeping(method, path string, query url.Values, body any, unwrap string, fields []string, empty string, waits bool,
+	keep func(map[string]any) bool) error {
 	client, err := r.api()
 	if err != nil {
 		return err
@@ -337,7 +353,7 @@ func (r *Runtime) call(method, path string, query url.Values, body any, unwrap s
 	// 202: the change was not made; it waits for an approval. The record that waits is printed whole (a change
 	// request, a policy proposal, a suggestion), and the command ends with exit 10 so that a script does not take
 	// it for done.
-	if resp.Status == http.StatusAccepted && !(len(waits) > 0 && waits[0]) {
+	if resp.Status == http.StatusAccepted && !waits {
 		if err := r.printWith(v); err != nil {
 			return err
 		}
@@ -429,6 +445,15 @@ func (r *Runtime) call(method, path string, query url.Values, body any, unwrap s
 				v = inner
 			}
 		}
+	}
+	if list, ok := v.([]any); ok && keep != nil {
+		kept := make([]any, 0, len(list))
+		for _, item := range list {
+			if m, ok := item.(map[string]any); ok && keep(m) {
+				kept = append(kept, item)
+			}
+		}
+		v = kept
 	}
 	return r.printWith(v, fields...)
 }

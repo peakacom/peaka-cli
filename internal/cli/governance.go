@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/peakacom/peaka-cli/internal/api"
@@ -162,10 +163,16 @@ a reader no exception names gets the default; the order of exceptions does not m
 				Args: []argSpec{{Name: "MASK", Resolve: resolveMask}}, Confirm: "Delete mask {0}?", Empty: "Deleted."},
 		),
 		group("column-tags", "The tags on columns", []string{"columns"},
-			opSpec{Use: "list CATALOG_ID SCHEMA TABLE", Short: "List the tags on a table's columns", Method: http.MethodGet,
-				Path:    govPath + "/column-tags",
-				Args:    []argSpec{{Name: "CATALOG_ID", Param: "catalog"}, {Name: "SCHEMA", Param: "schema"}, {Name: "TABLE", Param: "table"}},
-				Prepare: chain(projectIntoQuery, paramsIntoQuery("catalog", "catalogId", "schema", "schema", "table", "table")),
+			opSpec{Use: "list CATALOG_ID SCHEMA TABLE", Short: "List the tags on a table's columns (--status ACTIVE|LOST|MOVED)", Method: http.MethodGet,
+				Path: govPath + "/column-tags",
+				Long: `  peaka gov column-tags list 7 public people
+  peaka gov column-tags list 7 public people --status LOST     # tags of columns a refresh no longer finds`,
+				Args: []argSpec{{Name: "CATALOG_ID", Param: "catalog"}, {Name: "SCHEMA", Param: "schema"}, {Name: "TABLE", Param: "table"}},
+				Flags: []flagSpec{
+					{Name: "status", In: "local", Help: "only tags in this state: ACTIVE, LOST or MOVED", Values: columnTagStatuses},
+				},
+				Prepare: chain(projectIntoQuery, paramsIntoQuery("catalog", "catalogId", "schema", "schema", "table", "table"), columnTagStatus),
+				Keep:    columnTagStatusIs,
 				Unwrap:  "items", Fields: []string{"id", "column", "tagId", "origin", "status", "ineffective", "reason"}},
 			opSpec{Use: "search", Short: "The organization's column tags: by tag, project, catalog, schema, table or a text", Method: http.MethodGet,
 				Path: govPath + "/column-tags",
@@ -424,8 +431,12 @@ Kinds:
 					{Name: "q", In: "query", Help: "text in the table's or column's name"},
 					{Name: "order", In: "query", Help: "newest (default) or project"},
 				},
-				Unwrap: "items", Fields: []string{"id", "schema", "table", "column", "tag", "source", "status", "suggestedBy", "createdAt"}},
+				Unwrap: "items", Fields: []string{"id", "schema", "table", "?fromColumn", "column", "tag", "source", "status", "suggestedBy", "createdAt", "?lostEventId"}},
 			opSpec{Use: "describe ID", Aliases: []string{"get"}, Short: "Show a suggestion", Method: http.MethodGet, Path: govPath + "/tag-suggestions/{id}",
+				Args: []argSpec{{Name: "ID", Param: "id"}}},
+			opSpec{Use: "move-group ID", Short: "A move suggestion's tags now: every tag of the lost column that approving it moves", Method: http.MethodGet,
+				Path: govPath + "/tag-suggestions/{id}/move-group",
+				Long: "  peaka gov suggestions list --q email     # a move's source is RENAME, with fromColumn\n  peaka gov suggestions move-group SUGGESTION_ID",
 				Args: []argSpec{{Name: "ID", Param: "id"}}},
 			opSpec{Use: "create", Short: "Suggest a tag for a column; it waits until a governance administrator approves it", Method: http.MethodPost,
 				Path: govPath + "/tag-suggestions", Body: true,
@@ -442,7 +453,7 @@ Kinds:
 			opSpec{Use: "approve ID", Short: "Put the suggested tag on (202: waits for a second administrator)", Method: http.MethodPost,
 				Path: govPath + "/tag-suggestions/{id}/approve", Body: true, Args: []argSpec{{Name: "ID", Param: "id"}},
 				Flags: []flagSpec{{Name: "note", Key: "reason", Help: "kept with the decision"}}},
-			opSpec{Use: "reject ID", Short: "Refuse a suggestion; it does not come back", Method: http.MethodPost,
+			opSpec{Use: "reject ID", Short: "Refuse a suggestion; it does not come back (your own is withdrawn instead)", Method: http.MethodPost,
 				Path: govPath + "/tag-suggestions/{id}/reject", Body: true, Args: []argSpec{{Name: "ID", Param: "id"}},
 				Flags: []flagSpec{{Name: "note", Key: "reason", Help: "kept with the decision"}}},
 			opSpec{Use: "approve-many", Short: "Approve many: --id (repeatable), or every pending one matching the filter flags", Method: http.MethodPost,
@@ -960,6 +971,37 @@ func manySuggestionFlags() []flagSpec {
 		{Name: "limit", Key: "limit", Kind: "int", Help: "how many a filter decides in one call (default 100, at most 500)"},
 		{Name: "note", Help: "kept with each decision"},
 	}
+}
+
+// columnTagStatuses are the states a column tag is in (D14).
+var columnTagStatuses = []string{"ACTIVE", "LOST", "MOVED"}
+
+// columnTagStatus checks --status and keeps it upper-case for columnTagStatusIs.
+func columnTagStatus(c *callCtx) error {
+	status, ok := c.Local["status"]
+	if !ok {
+		return nil
+	}
+	status = strings.ToUpper(strings.TrimSpace(status))
+	if !slices.Contains(columnTagStatuses, status) {
+		return usage("--status is ACTIVE, LOST or MOVED")
+	}
+	c.Local["status"] = status
+	return nil
+}
+
+// columnTagStatusIs keeps the column tags in the state --status names; all of them without it. A tag the server
+// gives no state is ACTIVE.
+func columnTagStatusIs(c *callCtx, record map[string]any) bool {
+	want, ok := c.Local["status"]
+	if !ok {
+		return true
+	}
+	got, _ := record["status"].(string)
+	if got == "" {
+		got = "ACTIVE"
+	}
+	return strings.EqualFold(got, want)
 }
 
 // manySuggestions: ids, or a filter, as the body of a decision on many suggestions.
