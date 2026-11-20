@@ -892,16 +892,28 @@ func TestMovesAndColumnTagStates(t *testing.T) {
 		}
 		return ids
 	}
-	for status, want := range map[string]string{"LOST": "ct1", "lost": "ct1", "MOVED": "ct3", "ACTIVE": "ct2,ct4"} {
-		out, err := run("json", "column-tags", "list", "7", "public", "people", "--status", status)
-		if got := strings.Join(ids(out), ","); err != nil || got != want {
-			t.Errorf("--status %s: %v %s, want %s", status, err, got, want)
+	// The server filters by status before it pages: the CLI sends the states, upper-case and each once, and keeps what comes.
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--status", "LOST"}, "status=LOST"},
+		{[]string{"--status", "lost"}, "status=LOST"},
+		{[]string{"--status", "LOST,moved", "--status", "LOST"}, "status=LOST&status=MOVED"},
+	} {
+		out, err := run("json", append([]string{"column-tags", "list", "7", "public", "people"}, tc.args...)...)
+		q := queries[len(queries)-1]
+		if err != nil || !strings.Contains(q, tc.want) || strings.Count(q, "status=") != strings.Count(tc.want, "status=") || len(ids(out)) != 4 {
+			t.Errorf("%v: %v %s %s, want %s", tc.args, err, q, out, tc.want)
 		}
 	}
-	if out, _ := run("json", "column-tags", "list", "7", "public", "people"); len(ids(out)) != 4 {
-		t.Errorf("without --status every tag is listed: %s", out)
+	if out, _ := run("json", "column-tags", "list", "7", "public", "people"); len(ids(out)) != 4 || strings.Contains(queries[len(queries)-1], "status") {
+		t.Errorf("without --status no state is asked for: %s %s", queries[len(queries)-1], out)
 	}
-	if _, err := run("json", "column-tags", "list", "7", "public", "people", "--status", "GONE"); err == nil {
-		t.Error("an unknown status is refused")
+	if _, err := run("json", "column-tags", "search", "--status", "MOVED"); err != nil || !strings.Contains(queries[len(queries)-1], "status=MOVED") {
+		t.Errorf("search sends --status: %v %s", err, queries[len(queries)-1])
+	}
+	if _, err := run("json", "column-tags", "list", "7", "public", "people", "--status", "GONE"); err == nil || strings.Contains(strings.Join(queries, " "), "GONE") {
+		t.Error("an unknown status is refused before anything is sent")
 	}
 }

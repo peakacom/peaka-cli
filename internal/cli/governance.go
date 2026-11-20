@@ -166,13 +166,13 @@ a reader no exception names gets the default; the order of exceptions does not m
 			opSpec{Use: "list CATALOG_ID SCHEMA TABLE", Short: "List the tags on a table's columns (--status ACTIVE|LOST|MOVED)", Method: http.MethodGet,
 				Path: govPath + "/column-tags",
 				Long: `  peaka gov column-tags list 7 public people
-  peaka gov column-tags list 7 public people --status LOST     # tags of columns a refresh no longer finds`,
+  peaka gov column-tags list 7 public people --status LOST     # tags of columns a refresh no longer finds
+  peaka gov column-tags list 7 public people --status LOST,MOVED`,
 				Args: []argSpec{{Name: "CATALOG_ID", Param: "catalog"}, {Name: "SCHEMA", Param: "schema"}, {Name: "TABLE", Param: "table"}},
 				Flags: []flagSpec{
-					{Name: "status", In: "local", Help: "only tags in this state: ACTIVE, LOST or MOVED", Values: columnTagStatuses},
+					columnTagStatusFlag,
 				},
 				Prepare: chain(projectIntoQuery, paramsIntoQuery("catalog", "catalogId", "schema", "schema", "table", "table"), columnTagStatus),
-				Keep:    columnTagStatusIs,
 				Unwrap:  "items", Fields: []string{"id", "column", "tagId", "origin", "status", "ineffective", "reason"}},
 			opSpec{Use: "search", Short: "The organization's column tags: by tag, project, catalog, schema, table or a text", Method: http.MethodGet,
 				Path: govPath + "/column-tags",
@@ -185,8 +185,10 @@ a reader no exception names gets the default; the order of exceptions does not m
 					{Name: "schema", In: "query", Help: "only this schema"},
 					{Name: "table", In: "query", Help: "only this table"},
 					{Name: "q", In: "query", Help: "text in the column's or table's name"},
+					columnTagStatusFlag,
 				},
-				Unwrap: "items", Fields: []string{"projectId", "catalogId", "schema", "table", "column", "tagId", "origin", "status", "id"}},
+				Prepare: columnTagStatus,
+				Unwrap:  "items", Fields: []string{"projectId", "catalogId", "schema", "table", "column", "tagId", "origin", "status", "id"}},
 			opSpec{Use: "set", Short: "Set a table's column tags as a whole: what is not given comes off (inherited tags stay)", Method: http.MethodPut,
 				Path: govPath + "/column-tags/table", Body: true,
 				Long: `  peaka gov column-tags set --catalog-id 7 --schema public --table people --tag-column ssn=PHI --tag-column email=PII
@@ -978,35 +980,30 @@ func manySuggestionFlags() []flagSpec {
 // columnTagStatuses are the states a column tag is in (D14).
 var columnTagStatuses = []string{"ACTIVE", "LOST", "MOVED"}
 
-// columnTagStatus checks --status and keeps it upper-case for columnTagStatusIs.
+// columnTagStatusFlag is --status: the server keeps the column tags in these states before it pages them.
+var columnTagStatusFlag = flagSpec{Name: "status", Kind: "strings", In: "query",
+	Help: "only tags in these states: ACTIVE, LOST or MOVED (repeated or comma-separated)", Values: columnTagStatuses}
+
+// columnTagStatus checks --status and sends it upper-case, each state once.
 func columnTagStatus(c *callCtx) error {
-	status, ok := c.Local["status"]
+	asked, ok := c.Query["status"]
 	if !ok {
 		return nil
 	}
-	status = strings.ToUpper(strings.TrimSpace(status))
-	if !slices.Contains(columnTagStatuses, status) {
-		return usage("--status is ACTIVE, LOST or MOVED")
+	var wanted []string
+	for _, s := range asked {
+		status := strings.ToUpper(strings.TrimSpace(s))
+		if !slices.Contains(columnTagStatuses, status) {
+			return usage("--status is ACTIVE, LOST or MOVED")
+		}
+		if !slices.Contains(wanted, status) {
+			wanted = append(wanted, status)
+		}
 	}
-	c.Local["status"] = status
+	c.Query["status"] = wanted
 	return nil
 }
 
-// columnTagStatusIs keeps the column tags in the state --status names; all of them without it. A tag the server
-// gives no state is ACTIVE.
-func columnTagStatusIs(c *callCtx, record map[string]any) bool {
-	want, ok := c.Local["status"]
-	if !ok {
-		return true
-	}
-	got, _ := record["status"].(string)
-	if got == "" {
-		got = "ACTIVE"
-	}
-	return strings.EqualFold(got, want)
-}
-
-// manySuggestions: ids, or a filter, as the body of a decision on many suggestions.
 // mySuggestions asks for the caller's own suggestions alone (proposedBy=me) under --mine; the server decides who may.
 func mySuggestions(c *callCtx) error {
 	if c.Local["mine"] == "true" {
@@ -1015,6 +1012,7 @@ func mySuggestions(c *callCtx) error {
 	return nil
 }
 
+// manySuggestions: ids, or a filter, as the body of a decision on many suggestions.
 func manySuggestions(c *callCtx) error {
 	filter := map[string]any{}
 	for flag, key := range map[string]string{"fProject": "projectId", "fTag": "tagId", "fSource": "sourceId", "fQ": "q"} {
