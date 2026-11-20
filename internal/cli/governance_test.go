@@ -830,10 +830,11 @@ func TestGatewayAdditionsAreShown(t *testing.T) {
 // K20: a move's group, a move's fields in the suggestion list, and the column tags of one state.
 func TestMovesAndColumnTagStates(t *testing.T) {
 	const o = "11111111-1111-1111-1111-111111111111"
-	var paths []string
+	var paths, queries []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		paths = append(paths, req.URL.Path)
+		queries = append(queries, req.URL.RawQuery)
 		switch {
 		case req.URL.Path == "/organizations":
 			fmt.Fprintf(w, `[{"id":%q,"name":"Org"}]`, o)
@@ -873,6 +874,12 @@ func TestMovesAndColumnTagStates(t *testing.T) {
 	out, _ = run("table", "suggestions", "list")
 	if !strings.Contains(out, "FROMCOLUMN") || !strings.Contains(out, "LOSTEVENTID") || !strings.Contains(out, "ev1") {
 		t.Errorf("a move's fields are columns of the list: %s", out)
+	}
+	if strings.Contains(queries[len(queries)-1], "proposedBy") {
+		t.Errorf("without --mine nobody's suggestions are singled out: %s", queries[len(queries)-1])
+	}
+	if _, err := run("json", "suggestions", "list", "--mine"); err != nil || !strings.Contains(queries[len(queries)-1], "proposedBy=me") {
+		t.Errorf("--mine asks for the caller's own: %v %s", err, queries[len(queries)-1])
 	}
 	ids := func(out string) []string {
 		var got []map[string]any

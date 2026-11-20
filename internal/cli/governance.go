@@ -430,8 +430,10 @@ Kinds:
 					{Name: "source", In: "query", Key: "sourceId", Help: "only this classification source's (its id)"},
 					{Name: "q", In: "query", Help: "text in the table's or column's name"},
 					{Name: "order", In: "query", Help: "newest (default) or project"},
+					{Name: "mine", Kind: "bool", In: "local", Help: "only the suggestions you made (open to a member who does not administer governance)"},
 				},
-				Unwrap: "items", Fields: []string{"id", "schema", "table", "?fromColumn", "column", "tag", "source", "status", "suggestedBy", "createdAt", "?lostEventId"}},
+				Prepare: mySuggestions,
+				Unwrap:  "items", Fields: []string{"id", "schema", "table", "?fromColumn", "column", "tag", "source", "status", "suggestedBy", "createdAt", "?lostEventId"}},
 			opSpec{Use: "describe ID", Aliases: []string{"get"}, Short: "Show a suggestion", Method: http.MethodGet, Path: govPath + "/tag-suggestions/{id}",
 				Args: []argSpec{{Name: "ID", Param: "id"}}},
 			opSpec{Use: "move-group ID", Short: "A move suggestion's tags now: every tag of the lost column that approving it moves", Method: http.MethodGet,
@@ -1005,6 +1007,14 @@ func columnTagStatusIs(c *callCtx, record map[string]any) bool {
 }
 
 // manySuggestions: ids, or a filter, as the body of a decision on many suggestions.
+// mySuggestions asks for the caller's own suggestions alone (proposedBy=me) under --mine; the server decides who may.
+func mySuggestions(c *callCtx) error {
+	if c.Local["mine"] == "true" {
+		c.Query.Set("proposedBy", "me")
+	}
+	return nil
+}
+
 func manySuggestions(c *callCtx) error {
 	filter := map[string]any{}
 	for flag, key := range map[string]string{"fProject": "projectId", "fTag": "tagId", "fSource": "sourceId", "fQ": "q"} {
