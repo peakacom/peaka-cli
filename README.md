@@ -292,6 +292,17 @@ operation (catalogs, schemas, tables, columns, queries, caches, metadata,
 connections, semantic catalogs, exports). Resources: `peaka://guide` and
 `peaka://sql-rules`.
 
+`peaka_sql` and `peaka_execute_query` answer a page at a time, as the hosted
+Peaka MCP does: up to `pageSize` rows (500 by default) that fit one answer, and
+a `cursor` for `peaka_read_query_page` while more rows follow. Reading a page
+never runs the query again. Every tool answer is kept within 40,000 characters;
+a program that reads the answers itself, rather than a model, can raise it with
+`peaka mcp serve --max-answer-chars 500000` (or `PEAKA_MCP_MAX_ANSWER_CHARS`).
+
+The same paging is on the command line: `peaka runs start "<SQL>"` (or
+`--query <name>`) prints the first page and its cursor, `peaka runs next
+<cursor>` the next one, `peaka runs cancel <cursor>` stops the run.
+
 ## Skill
 
 The skill (`docs/SKILL.md`, also inside the binary) is the short guide an AI

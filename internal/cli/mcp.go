@@ -43,6 +43,7 @@ func newMCPCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "mcp", Short: "Model Context Protocol server exposing the CLI to AI agents"}
 	var timeout time.Duration
 	var governanceWrites bool
+	var answerChars int
 	serve := &cobra.Command{
 		Use:   "serve",
 		Short: "Serve the CLI as MCP tools over stdio",
@@ -58,21 +59,31 @@ operation (list/describe/create for catalogs, tables, queries, caches,
 metadata, connections, semantic catalogs). Resources: the agent guide and the
 Trino SQL rule set.
 
+peaka_sql and peaka_execute_query answer a page at a time (peaka runs), with a
+cursor for peaka_read_query_page; the query is not run again for a page. Every
+answer is kept within --max-answer-chars (40,000 by default); raise it for a
+program that reads the answers itself, not a model.
+
 Data governance is read-only through the server: tags, masking policies, row rules, the policy, groups, role grants
 and member attributes can be read (and a tag suggested), not changed, unless the server is started with
 --allow-governance-writes.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return serveMCP(timeout, governanceWrites)
+			if answerChars < minAnswerChars || answerChars > maxAnswerChars {
+				return api.Exit(api.ExitUsage, "--max-answer-chars must be %d to %d", minAnswerChars, maxAnswerChars)
+			}
+			return serveMCP(timeout, governanceWrites, answerChars)
 		},
 	}
 	serve.Flags().DurationVar(&timeout, "tool-timeout", 5*time.Minute, "maximum run time of one tool call")
+	serve.Flags().IntVar(&answerChars, "max-answer-chars", answerCharsFrom(os.Getenv(answerCharsEnv), defaultAnswerChars),
+		fmt.Sprintf("the largest tool answer in characters, %d to %d (%s): raise it for a program that reads the answers itself, not a model", minAnswerChars, maxAnswerChars, answerCharsEnv))
 	serve.Flags().BoolVar(&governanceWrites, "allow-governance-writes", false, "let tools change data governance, groups, role grants and member attributes")
 	cmd.AddCommand(serve)
 	return cmd
 }
 
-func serveMCP(timeout time.Duration, governanceWrites bool) error {
+func serveMCP(timeout time.Duration, governanceWrites bool, answerChars int) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -104,7 +115,7 @@ func serveMCP(timeout time.Duration, governanceWrites bool) error {
 			}
 			args = append(args, "--format", format, "--no-input")
 			args = append(args, forwardedGlobals(a)...)
-			return runTool(ctx, exe, args, timeout, governanceWrites), nil
+			return withinAnswer(t.Name, runTool(ctx, exe, args, timeout, governanceWrites, answerChars), answerChars), nil
 		})
 	}
 	server.AddResource(&mcp.Resource{URI: "peaka://guide", Name: "peaka_agent_guide", MIMEType: "text/markdown",
@@ -142,11 +153,11 @@ func forwardedGlobals(a map[string]any) []string {
 	return out
 }
 
-func runTool(ctx context.Context, exe string, args []string, timeout time.Duration, governanceWrites bool) *mcp.CallToolResult {
+func runTool(ctx context.Context, exe string, args []string, timeout time.Duration, governanceWrites bool, answerChars int) *mcp.CallToolResult {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, args...)
-	cmd.Env = os.Environ()
+	cmd.Env = append(os.Environ(), fmt.Sprintf("%s=%d", answerCharsEnv, answerChars))
 	if !governanceWrites {
 		cmd.Env = append(cmd.Env, api.GuardEnv+"=governance")
 	}
@@ -246,14 +257,15 @@ func mcpTools() []mcpTool {
 				}
 				return []string{"help", "--agent"}
 			}, Format: "json"},
-		{Name: "peaka_sql", Description: "Run a Trino SQL statement on the project (read the peaka://sql-rules resource first). Returns rows as JSON Lines. Qualify tables as catalog.schema.table. Use LIMIT; maxRows caps the result (default 1000).",
-			Params: []mcpParam{{Name: "statement", Description: "the SQL", Required: true}, {Name: "maxRows", Description: "stop after this many rows (0 = all)", Type: "integer"}, projectParam},
+		{Name: "peaka_sql", Description: "Run a Trino SQL statement on the project (read the peaka://sql-rules resource first). Qualify tables as catalog.schema.table. The answer is { columns, rows, returnedRows } with up to pageSize rows (500 by default) that fit one answer; when more rows follow it has a cursor and a note: aggregate or narrow in SQL for totals, or read the next page with peaka_read_query_page and the cursor (the query is not run again).",
+			Params: append([]mcpParam{{Name: "statement", Description: "the SQL", Required: true}}, append(pageParams, projectParam)...),
 			Args: func(a map[string]any) []string {
-				max := 1000
-				if v, ok := a["maxRows"].(float64); ok {
-					max = int(v)
-				}
-				return []string{"sql", sarg(a, "statement"), "--max-rows", strconv.Itoa(max), "--no-progress"}
+				return cat([]string{"runs", "start", sarg(a, "statement")}, pageArgs(a))
+			}, Format: "jsonl"},
+		{Name: "peaka_read_query_page", Description: "Read the next page of a query result: pass the cursor of the last answer of peaka_sql, peaka_execute_query or this tool. The answer has the same shape; the last page has no cursor. Pages are read in order and within 5 minutes of each other; an older cursor is gone (run the query again). The query is not run again for a page. Prefer aggregating in SQL to reading many pages.",
+			Params: append([]mcpParam{{Name: "cursor", Description: "the cursor of the last answer", Required: true}}, append(pageParams, projectParam)...),
+			Args: func(a map[string]any) []string {
+				return cat([]string{"runs", "next", sarg(a, "cursor")}, pageArgs(a))
 			}, Format: "jsonl"},
 		{Name: "peaka_list_projects", Description: "List the projects of the organization in context (or --org).",
 			Params: []mcpParam{{Name: "org", Description: "organization id or name"}},
@@ -295,8 +307,11 @@ func mcpTools() []mcpTool {
 			}},
 		{Name: "peaka_delete_query", Description: "Delete a saved query.", Params: []mcpParam{query, projectParam},
 			Args: func(a map[string]any) []string { return []string{"queries", "delete", sarg(a, "query"), "--yes"} }},
-		{Name: "peaka_execute_query", Description: "Run a saved query and return its rows.", Params: []mcpParam{query, projectParam},
-			Args: func(a map[string]any) []string { return []string{"queries", "execute", sarg(a, "query")} }},
+		{Name: "peaka_execute_query", Description: "Run a saved query. The answer is { columns, rows, returnedRows } with up to pageSize rows (500 by default) that fit one answer; when more rows follow it has a cursor for peaka_read_query_page (the query is not run again).",
+			Params: append([]mcpParam{query}, append(pageParams, projectParam)...),
+			Args: func(a map[string]any) []string {
+				return cat([]string{"runs", "start", "--query", sarg(a, "query")}, pageArgs(a))
+			}, Format: "jsonl"},
 		{Name: "peaka_get_materialized_query_statuses", Description: "Refresh status of materialized queries (all, or one).",
 			Params: []mcpParam{{Name: "query", Description: "saved query id or name (optional)"}, projectParam},
 			Args: func(a map[string]any) []string {
@@ -410,4 +425,41 @@ func mcpTools() []mcpTool {
 				return cat([]string{"queries", "export", sarg(a, "query"), "--wait"}, opt(a, "format", "--format-out"))
 			}},
 	}
+}
+
+// pageParams are the query tools' page parameters (CUS-79), as the hosted MCP's.
+var pageParams = []mcpParam{
+	{Name: "pageSize", Description: fmt.Sprintf("rows on one answer, 1 to %d (default %d); fewer come when they would pass maxChars", maxRunRows, defaultRunRows), Type: "integer"},
+	{Name: "maxChars", Description: "the largest answer in characters, held to this server's --max-answer-chars (40,000 unless raised)", Type: "integer"},
+}
+
+func pageArgs(a map[string]any) []string {
+	var out []string
+	if v, ok := a["pageSize"].(float64); ok {
+		out = append(out, "--page-size", strconv.Itoa(int(v)))
+	}
+	if v, ok := a["maxChars"].(float64); ok {
+		out = append(out, "--max-chars", strconv.Itoa(int(v)))
+	}
+	return out
+}
+
+// withinAnswer keeps a tool's answer within the server's answer size (CUS-79): a larger one becomes a short answer
+// saying how large it was and how to narrow it, as the hosted MCP does. The query tools keep themselves within it.
+func withinAnswer(tool string, res *mcp.CallToolResult, answerChars int) *mcp.CallToolResult {
+	size := 0
+	for _, c := range res.Content {
+		if t, ok := c.(*mcp.TextContent); ok {
+			size += len(t.Text)
+		}
+	}
+	if size <= answerChars {
+		return res
+	}
+	note := fmt.Sprintf("The answer of %s is %d characters, over the %d a tool answer may have on this server, so it is not shown. Ask for a narrower scope (one catalog or schema, the tables you need, fewer fields with --fields).", tool, size, answerChars)
+	if answerChars < maxAnswerChars {
+		note += " A program reading the answers itself can raise the limit with --max-answer-chars on peaka mcp serve."
+	}
+	b, _ := json.Marshal(map[string]any{"tooLarge": true, "characters": size, "budget": answerChars, "note": note})
+	return &mcp.CallToolResult{IsError: res.IsError, Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}
 }

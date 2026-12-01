@@ -218,12 +218,23 @@ func TestDescriptionsSetConflictIsAnError(t *testing.T) {
 }
 
 func TestQueriesExecuteNotesLiveAndPreparingTables(t *testing.T) {
-	answer := `{"columns":[{"columnName":"n"}],"data":[[{"name":"n","dataType":"bigint","value":"3","order":0}]],
+	// The first page carries the tables (Execute Query async, CUS-79); the rows come on the page after it.
+	first := `{"queryId":"q","state":"RUNNING","nextUri":"https://x/api/v1/data/projects/p/queries/executeAsync/q?page=pg2",
 		"tables":[{"table":"stripe.payment.charges","cache":"live"},{"table":"stripe.payment.customers","cache":"ready"},{"table":"hubspot.crm.deals","cache":"preparing"}]}`
-	server, _ := fakeGateway(t, map[string]string{"POST /data/projects/p/queries/execute": answer})
+	second := `{"queryId":"q","state":"FINISHED","columns":[{"columnName":"n","dataType":"bigint"}],"data":[["3"]]}`
+	server, seen := fakeGateway(t, map[string]string{
+		"POST /data/projects/p/queries/executeAsync":  first,
+		"GET /data/projects/p/queries/executeAsync/q": second,
+	})
 	out, errOut, err := runCmd(t, server, "json", newQueriesCmd(), "execute", "charges")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.TrimSpace(out) != "[\n  {\n    \"n\": 3\n  }\n]" && !strings.Contains(out, `"n": 3`) {
+		t.Fatalf("rows: %s", out)
+	}
+	if got := (*seen)[1].Query.Get("page"); got != "pg2" {
+		t.Fatalf("the next page was not read by its page: %q", got)
 	}
 	if strings.Contains(out, "stripe.payment") {
 		t.Fatalf("stdout changed: %s", out)
