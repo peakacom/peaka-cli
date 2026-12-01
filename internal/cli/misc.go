@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -228,13 +229,15 @@ func newCacheActionCmd(use, fullOp, incOp, short string) *cobra.Command {
 // --- queries execute -----------------------------------------------------------
 
 func newQueriesExecuteCmd() *cobra.Command {
-	var timeout int
+	var timeout, maxRows int
 	cmd := &cobra.Command{
 		Use:               "execute ID|NAME",
 		ValidArgsFunction: argCompleter(completeQueries),
-		Short:             "Run a saved query through the REST API and print its rows",
-		Long: `Runs the saved query server-side (POST /queries/execute) and prints the rows
-in the usual formats. For ad-hoc SQL, streaming and cancellation use ` + "`peaka sql`" + `.`,
+		Short:             "Run a saved query and print its rows, read a page at a time",
+		Long: `Runs the saved query server-side and prints its rows in the usual formats. The rows come a page at a
+time from the query engine's own paging (Execute Query async), so a large result is never held whole and the query
+runs once. --max-rows stops after that many rows (default: 1000 on a terminal, all in a pipe; 0 for all) and cancels
+the run; so does Ctrl-C. For ad-hoc SQL use ` + "`peaka sql`" + `; to read a page at a time yourself, ` + "`peaka runs`" + `.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			p := map[string]string{}
@@ -250,56 +253,131 @@ in the usual formats. For ad-hoc SQL, streaming and cancellation use ` + "`peaka
 			if err != nil {
 				return err
 			}
-			var res struct {
-				Columns []map[string]any `json:"columns"`
-				Data    [][]struct {
-					Name     string `json:"name"`
-					DataType string `json:"dataType"`
-					Value    any    `json:"value"`
-				} `json:"data"`
-				Tables []executedTable `json:"tables"`
-			}
-			if _, err := client.Do(rt.Ctx, http.MethodPost, fmt.Sprintf("/data/projects/%s/queries/execute", project), url.Values{"format": {"CELL_TYPED"}}, body, &res); err != nil {
-				return err
-			}
-			defer noteExecutedTables(res.Tables)
-			g := &output.Grid{}
-			for _, c := range res.Columns {
-				g.Columns = append(g.Columns, str(c["columnName"]))
-				g.Types = append(g.Types, "")
-			}
-			for _, row := range res.Data {
-				vals := make([]any, len(g.Columns))
-				for i, cell := range row {
-					if i < len(vals) {
-						vals[i] = typedCell(cell.DataType, cell.Value)
-						if g.Types[i] == "" {
-							g.Types[i] = cell.DataType
-						}
-					}
+			limit := maxRows
+			if limit < 0 {
+				limit = 0
+				if rt.StdoutTTY {
+					limit = 1000
 				}
-				g.Rows = append(g.Rows, vals)
 			}
-			format := rt.Settings.Format
-			if format == "table" && gf.jq == "" && len(gf.fields) == 0 {
-				return output.WriteGrid(rt.Out, g, format, rt.outputOptions())
-			}
-			if gf.jq != "" || gf.fields != "" || format == "yaml" || format == "vertical" || format == "md" {
-				var rows []record
-				for _, r := range g.Rows {
-					m := record{}
-					for i, c := range g.Columns {
-						m[c] = r[i]
-					}
-					rows = append(rows, m)
-				}
-				return rt.printWith(rows, g.Columns...)
-			}
-			return output.WriteGrid(rt.Out, g, format, rt.outputOptions())
+			return streamRun(client, project, body, limit)
 		},
 	}
 	cmd.Flags().IntVar(&timeout, "query-timeout", 0, "server-side timeout in seconds")
+	cmd.Flags().IntVar(&maxRows, "max-rows", -1, "stop after this many rows (default: 1000 on a terminal, unlimited in a pipe; 0 = unlimited)")
 	return cmd
+}
+
+// streamRun prints every row of a run (up to limit, 0 for all) as its pages come, then the notes on its tables. A
+// run stopped early, by the limit or Ctrl-C, is cancelled on the server.
+func streamRun(client *api.Client, project string, body map[string]any, limit int) error {
+	l := runLimits{PageSize: maxRunRows, Wait: maxCallWaitSecs * time.Second}
+	page, err := startRun(rt.Ctx, client, project, body, l)
+	if err != nil {
+		return err
+	}
+	stop := func() {
+		if page != nil && page.NextURI != "" {
+			if queryID, p, err := parseRunCursor(runCursor(page.NextURI)); err == nil {
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				_ = cancelRun(ctx, client, project, queryID, p)
+			}
+		}
+	}
+	format := rt.Settings.Format
+	asRecords := gf.jq != "" || gf.fields != "" || format == "yaml" || format == "vertical" || format == "md"
+	var gw output.GridWriter
+	var columns, types []string
+	var records []record
+	var tables []executedTable
+	rows, truncated := 0, false
+	begin := func() error {
+		if columns != nil || len(page.Columns) == 0 {
+			return nil
+		}
+		for _, c := range page.Columns {
+			columns = append(columns, c.ColumnName)
+			types = append(types, c.DataType)
+		}
+		if asRecords {
+			return nil
+		}
+		var err error
+		if gw, err = output.NewGridWriter(rt.Out, format, rt.outputOptions()); err != nil {
+			return err
+		}
+		return gw.Begin(columns, types)
+	}
+	for {
+		if len(page.Tables) > 0 {
+			tables = page.Tables
+		}
+		if err := begin(); err != nil {
+			return err
+		}
+		for _, row := range page.Data {
+			if limit > 0 && rows >= limit {
+				truncated = true
+				break
+			}
+			vals := make([]any, len(row))
+			for i, v := range row {
+				if v != nil {
+					t := ""
+					if i < len(types) {
+						t = types[i]
+					}
+					vals[i] = typedCell(t, *v)
+				}
+			}
+			if asRecords {
+				m := record{}
+				for i, c := range columns {
+					if i < len(vals) {
+						m[c] = vals[i]
+					}
+				}
+				records = append(records, m)
+			} else if err := gw.Row(vals); err != nil {
+				return err
+			}
+			rows++
+		}
+		if truncated || page.NextURI == "" {
+			break
+		}
+		queryID, p, err := parseRunCursor(runCursor(page.NextURI))
+		if err != nil {
+			return err
+		}
+		next, err := readRun(rt.Ctx, client, project, queryID, p, l, l.Wait)
+		if err != nil {
+			if rt.Ctx.Err() != nil {
+				stop()
+				return api.Exit(api.ExitInterrupted, "interrupted; query %s cancelled", page.QueryID)
+			}
+			return err
+		}
+		page = next
+	}
+	if truncated {
+		stop()
+	}
+	if asRecords {
+		if err := rt.printWith(records, columns...); err != nil {
+			return err
+		}
+	} else if gw != nil {
+		if err := gw.End(); err != nil {
+			return err
+		}
+	}
+	noteExecutedTables(tables)
+	if truncated && rt.StdoutTTY {
+		rt.note("first %d rows shown (--max-rows 0 for all)", limit)
+	}
+	return nil
 }
 
 // --- metadata refresh ------------------------------------------------------------
