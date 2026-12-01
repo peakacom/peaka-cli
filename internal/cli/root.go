@@ -215,7 +215,7 @@ Help:     peaka help --agent   (the short guide for AI agents)`,
 		newQueriesCmd(), newFoldersCmd(), newExportsCmd(), newSemanticCatalogsCmd(), newParametricTablesCmd(),
 		newMetadataCmd(), newAICmd(), newDriversCmd(), newEmbedCmd(),
 		newGovernanceCmd(), newGroupsCmd(), newGrantsCmd(), newMembersCmd(), newRolesCmd(),
-		newSQLCmd(), newAPICmd(), newMCPCmd(), newSkillCmd(), newVersionCmd(), newUpgradeCmd(),
+		newSQLCmd(), newRunsCmd(), newAPICmd(), newMCPCmd(), newSkillCmd(), newVersionCmd(), newUpgradeCmd(),
 	)
 	root.SetHelpCommand(newHelpCmd(root))
 	// Our own completion command: cobra's scripts, plus `completion install`.
