@@ -32,6 +32,8 @@ type mcpTool struct {
 	Params      []mcpParam
 	Args        func(a map[string]any) []string
 	Format      string // output format for the subprocess (default json)
+	// Stdin, when set, is what the subprocess reads on stdin (a document given as "-").
+	Stdin func(a map[string]any) string
 }
 
 type mcpParam struct {
@@ -115,7 +117,11 @@ func serveMCP(timeout time.Duration, governanceWrites bool, answerChars int) err
 			}
 			args = append(args, "--format", format, "--no-input")
 			args = append(args, forwardedGlobals(a)...)
-			return withinAnswer(t.Name, runTool(ctx, exe, args, timeout, governanceWrites, answerChars), answerChars), nil
+			stdin := ""
+			if t.Stdin != nil {
+				stdin = t.Stdin(a)
+			}
+			return withinAnswer(t.Name, runTool(ctx, exe, args, stdin, timeout, governanceWrites, answerChars), answerChars), nil
 		})
 	}
 	server.AddResource(&mcp.Resource{URI: "peaka://guide", Name: "peaka_agent_guide", MIMEType: "text/markdown",
@@ -153,10 +159,13 @@ func forwardedGlobals(a map[string]any) []string {
 	return out
 }
 
-func runTool(ctx context.Context, exe string, args []string, timeout time.Duration, governanceWrites bool, answerChars int) *mcp.CallToolResult {
+func runTool(ctx context.Context, exe string, args []string, stdin string, timeout time.Duration, governanceWrites bool, answerChars int) *mcp.CallToolResult {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, args...)
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
+	}
 	cmd.Env = append(os.Environ(), fmt.Sprintf("%s=%d", answerCharsEnv, answerChars))
 	if !governanceWrites {
 		cmd.Env = append(cmd.Env, api.GuardEnv+"=governance")
@@ -231,6 +240,81 @@ func cat(parts ...[]string) []string {
 }
 
 var projectParam = mcpParam{Name: "projectId", Description: "Peaka project id; defaults to the server's project context"}
+
+var (
+	semCatalog  = mcpParam{Name: "catalog", Description: "semantic catalog id or name", Required: true}
+	semModel    = mcpParam{Name: "model", Description: "model name", Required: true}
+	semExplore  = mcpParam{Name: "explore", Description: "explore name", Required: true}
+	semDocument = mcpParam{Name: "document", Description: "the document, as JSON or YAML text", Required: true}
+	// semQuestionParams are a semantic question's parts, as peaka_semantic_query takes them.
+	semQuestionParams = []mcpParam{
+		{Name: "metrics", Description: "metric names", Type: "array"},
+		{Name: "dimensions", Description: "dataset.field, or dataset.field:grain for a time grain", Type: "array"},
+		{Name: "filters", Description: "row filters keyed by dataset.field: a value, a list, {op, value} or {or|and|not}", Type: "object"},
+		{Name: "segments", Description: "named filters of the model, dataset.segment", Type: "array"},
+		{Name: "having", Description: "filters on calculated metrics, keyed by metric", Type: "object"},
+		{Name: "parameters", Description: "values for the model's parameters", Type: "object"},
+		{Name: "sort", Description: "field or field:desc, fields the question asks for", Type: "array"},
+		{Name: "limit", Description: "rows in all (default 1000)", Type: "integer"},
+		{Name: "totals", Description: "none, rollup or grand"},
+		{Name: "pivot", Description: "spread one dimension's values into columns: dataset.field or dataset.field=v1,v2"},
+	}
+)
+
+// optArg is a positional argument when it is given.
+func optArg(a map[string]any, k string) []string {
+	if v := str(a[k]); v != "" {
+		return []string{v}
+	}
+	return nil
+}
+
+// semanticQuestionJSON is a tool call's question parts as `peaka semantic ask --question` takes them.
+func semanticQuestionJSON(a map[string]any) string {
+	q := map[string]any{}
+	for _, k := range []string{"metrics", "filters", "segments", "having", "parameters", "totals"} {
+		if v, ok := a[k]; ok && v != nil && v != "" {
+			q[k] = v
+		}
+	}
+	if xs, ok := a["dimensions"].([]any); ok {
+		var dims []any
+		for _, x := range xs {
+			d := str(x)
+			if field, grain, cut := strings.Cut(d, ":"); cut {
+				dims = append(dims, map[string]string{"field": field, "grain": grain})
+			} else {
+				dims = append(dims, d)
+			}
+		}
+		q["dimensions"] = dims
+	}
+	if xs, ok := a["sort"].([]any); ok {
+		var sort []map[string]string
+		for _, x := range xs {
+			field, dir, _ := strings.Cut(str(x), ":")
+			entry := map[string]string{"field": field}
+			if dir != "" {
+				entry["direction"] = strings.ToLower(dir)
+			}
+			sort = append(sort, entry)
+		}
+		q["sort"] = sort
+	}
+	if v, ok := a["limit"].(float64); ok {
+		q["limit"] = int(v)
+	}
+	if p := str(a["pivot"]); p != "" {
+		field, values, _ := strings.Cut(p, "=")
+		pivot := map[string]any{"field": field}
+		if values != "" {
+			pivot["values"] = strings.Split(values, ",")
+		}
+		q["pivot"] = pivot
+	}
+	b, _ := json.Marshal(q)
+	return string(b)
+}
 
 func mcpTools() []mcpTool {
 	tbl := mcpParam{Name: "table", Description: "catalog.schema.table (quote reserved words: peaka.\"table\".customers)", Required: true}
@@ -381,6 +465,57 @@ func mcpTools() []mcpTool {
 		{Name: "peaka_semantic_search", Description: "Tables and columns relevant to a question, from the AI metadata.",
 			Params: []mcpParam{{Name: "question", Description: "the question", Required: true}, projectParam},
 			Args:   func(a map[string]any) []string { return []string{"metadata", "search", sarg(a, "question")} }},
+		{Name: "peaka_list_semantic_models", Description: "Semantic models of the project: each semantic catalog, its models and their explores. Start here for a business question (metrics such as revenue or counts broken down by dimensions); then describe an explore and ask it with peaka_semantic_query.",
+			Params: []mcpParam{{Name: "catalog", Description: "only this semantic catalog (id or name)"}, projectParam},
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "models"}, optArg(a, "catalog"))
+			}},
+		{Name: "peaka_describe_semantic_explore", Description: "An explore's metrics, dimensions with their time grains, segments (named filters) and parameters, or the whole model's without explore. Use exactly these names in peaka_semantic_query.",
+			Params: []mcpParam{semCatalog, semModel, {Name: "explore", Description: "the explore; without it the whole model"}, projectParam},
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "describe", sarg(a, "catalog"), sarg(a, "model")}, optArg(a, "explore"))
+			}},
+		{Name: "peaka_list_semantic_questions", Description: "The models' saved questions, each as the SQL statement that asks it: a question the user's wording matches is the best start.",
+			Params: []mcpParam{{Name: "catalog", Description: "only this semantic catalog"}, {Name: "model", Description: "only this model"}, projectParam},
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "questions"}, opt(a, "catalog", "--catalog"), opt(a, "model", "--model"))
+			}},
+		{Name: "peaka_semantic_query", Description: "Ask an explore a question by naming its metrics, dimensions (dataset.field, or dataset.field:grain), filters ({field: value | [values] | {op, value}}), segments and having; Peaka writes the SQL from the model and runs it as you. The answer is { statement, reference, rollup, columns, rows, returnedRows } with a cursor for peaka_read_query_page while more rows follow; rollup.used names the rollup that answered (null: computed from the sources, same answer). A refusal names what the model offers instead.",
+			Params: append(append([]mcpParam{semCatalog, semModel, semExplore}, semQuestionParams...), append(pageParams, projectParam)...),
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "ask", sarg(a, "catalog"), sarg(a, "model"), sarg(a, "explore"), "--question", semanticQuestionJSON(a)}, pageArgs(a))
+			}, Format: "jsonl"},
+		{Name: "peaka_compile_semantic_query", Description: "The SQL statement a semantic question becomes and which rollup would answer it (rollup.used, or each candidate's reason), without running it.",
+			Params: append([]mcpParam{semCatalog, semModel, semExplore}, append(semQuestionParams, projectParam)...),
+			Args: func(a map[string]any) []string {
+				return []string{"semantic", "compile", sarg(a, "catalog"), sarg(a, "model"), sarg(a, "explore"), "--question", semanticQuestionJSON(a)}
+			}},
+		{Name: "peaka_list_semantic_rollups", Description: "A semantic catalog's rollups (pre-aggregated tables): explore, dimensions, metrics, refresh schedule, and ready: whether questions they fit are answered from them now (notReadyReason when not).",
+			Params: []mcpParam{semCatalog, projectParam},
+			Args:   func(a map[string]any) []string { return []string{"semantic", "rollups", sarg(a, "catalog")} }},
+		{Name: "peaka_get_semantic_model", Description: "The model document stored on a semantic catalog, to edit: as json (default) or yaml, or one model as an Apache Ossie document (as: ossie).",
+			Params: []mcpParam{semCatalog, {Name: "as", Description: "json, yaml or ossie"}, {Name: "model", Description: "for ossie: the model when the catalog has several"}, projectParam},
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "model", "get", sarg(a, "catalog")}, opt(a, "as", "--as"), opt(a, "model", "--model"))
+			}},
+		{Name: "peaka_validate_semantic_model", Description: "Check a model document (JSON or YAML text) against a semantic catalog; lists every problem, stores nothing. Validate every draft before saving.",
+			Params: []mcpParam{semCatalog, semDocument, projectParam},
+			Args: func(a map[string]any) []string {
+				return []string{"semantic", "model", "validate", sarg(a, "catalog"), "-"}
+			},
+			Stdin: func(a map[string]any) string { return sarg(a, "document") }},
+		{Name: "peaka_save_semantic_model", Description: "Replace a semantic catalog's model document (JSON or YAML text); validated first, effective at once for everyone. Validate first and save only after the user has seen what changes. ifMatch: the revision the document was read at, so a save over someone else's is refused.",
+			Params: []mcpParam{semCatalog, semDocument, {Name: "ifMatch", Description: "the revision peaka_get_semantic_model reported"}, projectParam},
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "model", "save", sarg(a, "catalog"), "-"}, opt(a, "ifMatch", "--if-match"))
+			},
+			Stdin: func(a map[string]any) string { return sarg(a, "document") }},
+		{Name: "peaka_import_semantic_ossie", Description: "Read an Apache Ossie document (YAML or JSON text) into a draft Peaka model; nothing is stored. Read untranslated and problems, then validate and save the draft.",
+			Params: []mcpParam{semDocument, {Name: "name", Description: "model name when the document has none"}, {Name: "catalog", Description: "catalog for two-part sources"}, projectParam},
+			Args: func(a map[string]any) []string {
+				return cat([]string{"semantic", "ossie", "import", "-"}, opt(a, "name", "--name"), opt(a, "catalog", "--catalog"))
+			},
+			Stdin: func(a map[string]any) string { return sarg(a, "document") }},
 		{Name: "peaka_get_cache_statuses", Description: "Caches of the project with their status.",
 			Params: []mcpParam{{Name: "catalog", Description: "only this catalog"}, {Name: "schema", Description: "only this catalog.schema"}, projectParam},
 			Args: func(a map[string]any) []string {
