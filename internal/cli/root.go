@@ -218,6 +218,7 @@ Help:     peaka help --agent   (the short guide for AI agents)`,
 		newSQLCmd(), newRunsCmd(), newAPICmd(), newMCPCmd(), newSkillCmd(), newVersionCmd(), newUpgradeCmd(),
 	)
 	root.SetHelpCommand(newHelpCmd(root))
+	rejectUnknownSubcommands(root)
 	// Our own completion command: cobra's scripts, plus `completion install`.
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(newCompletionCmd(root))
@@ -455,4 +456,38 @@ func keyPrefix(key string) string {
 		return "…"
 	}
 	return key[:4] + "…"
+}
+
+// rejectUnknownSubcommands makes every command group below the root fail with a
+// usage error (exit 2) when the word after it is not one of its subcommands.
+// cobra only checks this at the root: a group without a Run of its own prints
+// its help and succeeds, so `peaka projects frobnicate` exited 0.
+// A group given no arguments still prints its help.
+func rejectUnknownSubcommands(root *cobra.Command) {
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		for _, s := range c.Commands() {
+			if s.HasSubCommands() && !s.Runnable() {
+				s.Args = unknownSubcommand
+				s.RunE = func(cmd *cobra.Command, args []string) error { return cmd.Help() }
+			}
+			walk(s)
+		}
+	}
+	walk(root)
+}
+
+func unknownSubcommand(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	return api.Exit(api.ExitUsage, "%s", unknownSubcommandMessage(cmd, args[0]))
+}
+
+func unknownSubcommandMessage(cmd *cobra.Command, name string) string {
+	msg := fmt.Sprintf("unknown command %q for %q", name, cmd.CommandPath())
+	if s := cmd.SuggestionsFor(name); len(s) > 0 {
+		msg += "; did you mean " + strings.Join(s, ", ") + "?"
+	}
+	return msg
 }

@@ -6,6 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	"github.com/peakacom/peaka-cli/internal/api"
 )
 
 //go:embed agent-guide.md
@@ -25,9 +27,13 @@ func newHelpCmd(root *cobra.Command) *cobra.Command {
 			}
 			target := root
 			if len(args) > 0 {
-				c, _, err := root.Find(args)
+				c, rest, err := root.Find(args)
 				if err != nil || c == nil {
 					return fmt.Errorf("unknown command %q", args)
+				}
+				// Find stops at the deepest known command; a word left over is a typo below it.
+				if len(rest) > 0 && c.HasSubCommands() {
+					return api.Exit(api.ExitUsage, "%s", unknownSubcommandMessage(c, rest[0]))
 				}
 				target = c
 			}
