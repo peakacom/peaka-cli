@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -823,5 +824,96 @@ func TestGatewayAdditionsAreShown(t *testing.T) {
 	}
 	if out := run("table", newQueriesCmd(), "status", "ward_counts"); !strings.Contains(strings.ToLower(out), "readslive") {
 		t.Errorf("readsLive is shown: %s", out)
+	}
+}
+
+// K20: a move's group, a move's fields in the suggestion list, and the column tags of one state.
+func TestMovesAndColumnTagStates(t *testing.T) {
+	const o = "11111111-1111-1111-1111-111111111111"
+	var paths, queries []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		paths = append(paths, req.URL.Path)
+		queries = append(queries, req.URL.RawQuery)
+		switch {
+		case req.URL.Path == "/organizations":
+			fmt.Fprintf(w, `[{"id":%q,"name":"Org"}]`, o)
+		case strings.HasSuffix(req.URL.Path, "/tag-suggestions/s9/move-group"):
+			fmt.Fprint(w, `{"suggestionId":"s9","status":"PENDING","fromColumn":"mail","column":"email","lostEventId":"ev1","tags":[{"columnTagId":"ct1","tagId":"t1","tag":"PII","lostAt":"t0"}]}`)
+		case strings.HasSuffix(req.URL.Path, "/tag-suggestions"):
+			fmt.Fprint(w, `{"items":[{"id":"s9","table":"people","column":"email","fromColumn":"mail","lostEventId":"ev1","source":"RENAME","status":"PENDING"},`+
+				`{"id":"s8","table":"people","column":"ssn","source":"DETECTOR","status":"PENDING"}],"hasMore":false}`)
+		case strings.HasSuffix(req.URL.Path, "/column-tags"):
+			fmt.Fprint(w, `{"items":[{"id":"ct1","column":"mail","tagId":"t1","status":"LOST"},{"id":"ct2","column":"email","tagId":"t1","status":"ACTIVE"},`+
+				`{"id":"ct3","column":"old","tagId":"t1","status":"MOVED"},{"id":"ct4","column":"ssn","tagId":"t2"}],"hasMore":false}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	previous := rt
+	defer func() { rt, gf.format = previous, "" }()
+	run := func(format string, args ...string) (string, error) {
+		gf.format = format
+		var out strings.Builder
+		rt = &Runtime{Ctx: context.Background(), Settings: &config.Settings{Org: o, Project: "AbCdEf12", Format: format, Source: map[string]string{}},
+			client: api.New(srv.URL, "test", time.Second), Out: &out, Err: io.Discard}
+		cmd := newGovernanceCmd()
+		cmd.SetArgs(args)
+		cmd.SetOut(io.Discard)
+		cmd.SetErr(io.Discard)
+		err := cmd.Execute()
+		return out.String(), err
+	}
+
+	out, err := run("json", "suggestions", "move-group", "s9")
+	if err != nil || paths[len(paths)-1] != "/organizations/"+o+"/governance/tag-suggestions/s9/move-group" ||
+		!strings.Contains(out, `"fromColumn": "mail"`) || !strings.Contains(out, `"columnTagId": "ct1"`) {
+		t.Errorf("move-group: %v %s", err, out)
+	}
+	out, _ = run("table", "suggestions", "list")
+	if !strings.Contains(out, "FROMCOLUMN") || !strings.Contains(out, "LOSTEVENTID") || !strings.Contains(out, "ev1") {
+		t.Errorf("a move's fields are columns of the list: %s", out)
+	}
+	if strings.Contains(queries[len(queries)-1], "proposedBy") {
+		t.Errorf("without --mine nobody's suggestions are singled out: %s", queries[len(queries)-1])
+	}
+	if _, err := run("json", "suggestions", "list", "--mine"); err != nil || !strings.Contains(queries[len(queries)-1], "proposedBy=me") {
+		t.Errorf("--mine asks for the caller's own: %v %s", err, queries[len(queries)-1])
+	}
+	ids := func(out string) []string {
+		var got []map[string]any
+		if err := json.Unmarshal([]byte(out), &got); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		var ids []string
+		for _, r := range got {
+			ids = append(ids, r["id"].(string))
+		}
+		return ids
+	}
+	// The server filters by status before it pages: the CLI sends the states, upper-case and each once, and keeps what comes.
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--status", "LOST"}, "status=LOST"},
+		{[]string{"--status", "lost"}, "status=LOST"},
+		{[]string{"--status", "LOST,moved", "--status", "LOST"}, "status=LOST&status=MOVED"},
+	} {
+		out, err := run("json", append([]string{"column-tags", "list", "7", "public", "people"}, tc.args...)...)
+		q := queries[len(queries)-1]
+		if err != nil || !strings.Contains(q, tc.want) || strings.Count(q, "status=") != strings.Count(tc.want, "status=") || len(ids(out)) != 4 {
+			t.Errorf("%v: %v %s %s, want %s", tc.args, err, q, out, tc.want)
+		}
+	}
+	if out, _ := run("json", "column-tags", "list", "7", "public", "people"); len(ids(out)) != 4 || strings.Contains(queries[len(queries)-1], "status") {
+		t.Errorf("without --status no state is asked for: %s %s", queries[len(queries)-1], out)
+	}
+	if _, err := run("json", "column-tags", "search", "--status", "MOVED"); err != nil || !strings.Contains(queries[len(queries)-1], "status=MOVED") {
+		t.Errorf("search sends --status: %v %s", err, queries[len(queries)-1])
+	}
+	if _, err := run("json", "column-tags", "list", "7", "public", "people", "--status", "GONE"); err == nil || strings.Contains(strings.Join(queries, " "), "GONE") {
+		t.Error("an unknown status is refused before anything is sent")
 	}
 }

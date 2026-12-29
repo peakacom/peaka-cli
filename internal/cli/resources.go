@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/peakacom/peaka-cli/internal/api"
 
@@ -226,6 +227,13 @@ func queryFlags(create bool) []flagSpec {
 		{Name: "cron", Help: "refresh schedule as a UNIX cron expression (materialized)", Set: func(v any, b map[string]any) { sched(b)["type"] = "cron"; sched(b)["cronExpression"] = v }},
 		{Name: "every", Help: "refresh interval as an ISO-8601 duration, e.g. PT6H (materialized)", Set: func(v any, b map[string]any) { sched(b)["type"] = "interval"; sched(b)["repeatDuration"] = v }},
 		{Name: "timezone", Help: "IANA timezone for --cron", Set: func(v any, b map[string]any) { sched(b)["timezone"] = v }},
+		{Name: "storage", Help: "where a materialized query's data is kept: an External Storage catalog id, or peaka for Peaka's own storage (left out, an update keeps the current one)", Set: func(v any, b map[string]any) {
+			if id, _ := v.(string); strings.EqualFold(strings.TrimSpace(id), "peaka") {
+				b["mqStorageCatalogId"] = nil
+			} else {
+				b["mqStorageCatalogId"] = v
+			}
+		}},
 		{Name: "check-schema", Kind: "bool", In: "query", Key: "checkSchemaExists", Help: "fail when the SQL names a schema that does not exist"},
 	}
 }
@@ -455,7 +463,8 @@ func newAPIKeysCmd() *cobra.Command {
 		opSpec{Use: "list", Short: "List the project's API keys (secrets are never returned)", Method: http.MethodGet, Path: "/projects/{project}/apiKeys",
 			Fields: []string{"apiKeyId", "name", "expiresAt"}},
 		opSpec{Use: "create", Short: "Create an API key; the secret is shown once", Method: http.MethodPost, Path: "/projects/{project}/apiKeys", Body: true,
-			Flags: []flagSpec{{Name: "name", Help: "key name", Required: true}, {Name: "expires-at", Key: "expiresAt", Help: "ISO-8601 expiry, e.g. 2027-01-01T00:00:00Z"}}},
+			Flags: []flagSpec{{Name: "name", Help: "key name", Required: true}, {Name: "expires-at", Key: "expiresAt", Help: "ISO-8601 expiry, e.g. 2027-01-01T00:00:00Z"},
+				{Name: "permissions", Kind: "strings", Help: "project permissions the key carries, e.g. view_project,fetch_tables,execute_query; each must be one you may hand out (left out: all of yours, or the read-only set for an app's login)"}}},
 		opSpec{Use: "delete ID", Short: "Delete an API key", Method: http.MethodDelete, Path: "/projects/{project}/apiKeys/{key}",
 			Args: []argSpec{{Name: "ID", Param: "key"}}, Confirm: "Delete API key {0}?", Empty: "Deleted."},
 	)

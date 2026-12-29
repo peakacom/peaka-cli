@@ -34,6 +34,8 @@ type Client struct {
 type RawBody struct {
 	ContentType string
 	Data        []byte
+	// Header is sent with the request as well (If-Match, for one).
+	Header http.Header
 }
 
 type Response struct {
@@ -65,10 +67,11 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	}
 	var payload []byte
 	contentType := ""
+	var extra http.Header
 	switch b := body.(type) {
 	case nil:
 	case *RawBody:
-		payload, contentType = b.Data, b.ContentType
+		payload, contentType, extra = b.Data, b.ContentType, b.Header
 	case []byte:
 		payload, contentType = b, "application/json"
 	case io.Reader:
@@ -116,6 +119,11 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 		req.Header.Set("X-Peaka-Client", c.Client)
 		if contentType != "" {
 			req.Header.Set("Content-Type", contentType)
+		}
+		for name, values := range extra {
+			for _, v := range values {
+				req.Header.Add(name, v)
+			}
 		}
 		if c.Token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.Token)

@@ -51,6 +51,37 @@ type queryPage struct {
 	Data    [][]*string     `json:"data"`
 	Tables  []executedTable `json:"tables"`
 	NextURI string          `json:"nextUri"`
+	// Governance is on every page of a run an access rule shaped for the caller; absent when none did (DEV-4250).
+	Governance *queryGovernance `json:"governance"`
+}
+
+// queryGovernance says what access rules did to an answer: the tables whose rows were limited and the columns that
+// read masked, by name only; never a rule or a value.
+type queryGovernance struct {
+	RowsLimited []string       `json:"rowsLimited,omitempty"`
+	Masked      []maskedColumn `json:"masked,omitempty"`
+	Unavailable bool           `json:"unavailable,omitempty"`
+	Note        string         `json:"note,omitempty"`
+}
+
+type maskedColumn struct {
+	Table  string `json:"table"`
+	Column string `json:"column"`
+	Effect string `json:"effect"`
+}
+
+// governanceNote is what a reader must know of an answer an access rule shaped, in the server's words: totals cover
+// only the rows the caller may see, and a masked NULL is hidden, not empty.
+func governanceNote(g *queryGovernance) string {
+	switch {
+	case g == nil:
+		return ""
+	case g.Note != "":
+		return g.Note
+	case g.Unavailable:
+		return "Whether an access rule limited the rows or masked columns of this result could not be read."
+	}
+	return "An access rule limited the rows or masked columns of this result for you."
 }
 
 // runLimits are how large one answer may be: rows, characters (0: no limit), and how long to wait for first rows.
@@ -156,7 +187,8 @@ func waitSeconds(d time.Duration) int {
 }
 
 // untilRows follows a run that has no rows yet until it has some, ends, or the wait is over: then the answer is the
-// run's cursor, read on with `peaka runs next`.
+// run's cursor, read on with `peaka runs next`. Only the run's first page names the tables it reads and how, so they
+// are kept for the page answered with: without them a slow live read would be taken for the whole table.
 func untilRows(ctx context.Context, client *api.Client, project string, page *queryPage, l runLimits, started time.Time) (*queryPage, error) {
 	for len(page.Data) == 0 && page.NextURI != "" {
 		left := l.Wait - time.Since(started)
@@ -167,8 +199,12 @@ func untilRows(ctx context.Context, client *api.Client, project string, page *qu
 		if err != nil {
 			return page, nil
 		}
+		tables := page.Tables
 		if page, err = readRun(ctx, client, project, queryID, p, l, left); err != nil {
 			return nil, err
+		}
+		if len(page.Tables) == 0 {
+			page.Tables = tables
 		}
 	}
 	return page, nil
@@ -179,7 +215,9 @@ type runAnswer struct {
 	Columns        []map[string]any `json:"columns"`
 	Rows           [][]*string      `json:"rows"`
 	Tables         []executedTable  `json:"tables,omitempty"`
+	Governance     *queryGovernance `json:"governance,omitempty"`
 	ReturnedRows   int              `json:"returnedRows"`
+	Complete       bool             `json:"complete"`
 	Cursor         string           `json:"cursor,omitempty"`
 	Running        bool             `json:"running,omitempty"`
 	TruncatedCells int              `json:"truncatedCells,omitempty"`
@@ -234,6 +272,9 @@ func answerOf(page *queryPage, l runLimits) runAnswer {
 		}
 		running := !tooLarge && len(rows) == 0 && cursor != ""
 		var notes []string
+		if n := governanceNote(page.Governance); n != "" {
+			notes = append(notes, n)
+		}
 		if len(live) > 0 {
 			verb := "was"
 			if len(live) > 1 {
@@ -263,10 +304,15 @@ func answerOf(page *queryPage, l runLimits) runAnswer {
 			}
 			notes = append(notes, n+".")
 		}
-		a := runAnswer{Columns: columns, Rows: rows, Tables: page.Tables, ReturnedRows: len(rows), Cursor: cursor,
+		a := runAnswer{Columns: columns, Rows: rows, Tables: page.Tables, Governance: page.Governance, ReturnedRows: len(rows), Complete: cursor == "", Cursor: cursor,
 			Running: running, TooLarge: tooLarge, Note: strings.Join(notes, " ")}
 		if truncated > 0 {
 			a.TruncatedCells, a.CellsCutTo = truncated, cut
+		}
+		if a.Governance != nil { // its words are in the answer's note
+			g := *a.Governance
+			g.Note = ""
+			a.Governance = &g
 		}
 		return a
 	}

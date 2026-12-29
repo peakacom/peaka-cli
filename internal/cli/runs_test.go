@@ -1,12 +1,18 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/peakacom/peaka-cli/internal/api"
 )
 
 const testNext = "https://partner.peaka.studio/api/v1/data/projects/P1/queries/executeAsync/20261201_093012_00042_x7k2p?page=eyJwIjoiZXhlYyJ9&format=COMPACT"
@@ -118,5 +124,31 @@ func TestWithinAnswer(t *testing.T) {
 	}
 	if withinAnswer("peaka_run", big, 100_000) != big {
 		t.Fatal("a raised server cut an answer within its size")
+	}
+}
+
+// Only a run's first page names its tables: a slow run, whose rows come on a later page, still says it read one live.
+func TestASlowRunStillSaysATableWasReadLive(t *testing.T) {
+	reads := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		reads++
+		w.Header().Set("Content-Type", "application/json")
+		if reads == 1 {
+			fmt.Fprintf(w, `{"queryId":"r1","state":"RUNNING","data":[],"nextUri":%q}`, testNext)
+			return
+		}
+		fmt.Fprint(w, `{"queryId":"r1","state":"FINISHED","columns":[{"columnName":"n","dataType":"bigint"}],"data":[["7"]]}`)
+	}))
+	defer srv.Close()
+	first := testPage(nil, 0, testNext)
+	first.Tables = []executedTable{{Table: "stripe.payment.charges", Cache: "live"}}
+	l := runLimits{PageSize: 500, Wait: 30 * time.Second}
+	page, err := untilRows(context.Background(), api.New(srv.URL, "test", 5*time.Second), "P1", first, l, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := answerOf(page, l)
+	if reads != 2 || a.ReturnedRows != 1 || len(a.Tables) != 1 || !strings.Contains(a.Note, "stripe.payment.charges was read live") {
+		t.Errorf("after %d reads: %+v", reads, a)
 	}
 }
