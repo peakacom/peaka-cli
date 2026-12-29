@@ -3,7 +3,7 @@
 `peaka` is Peaka's CLI. Grammar: `peaka <resource> <verb> [args] [flags]`.
 Verbs: `list`, `describe`, `create`, `update`, `delete`, `use`, plus resource-specific ones.
 Resources: `orgs`, `workspaces`, `projects`, `api-keys`, `connections` (+ `types`), `catalogs`, `schemas`,
-`tables`, `cache`, `queries`, `folders`, `exports`, `semantic` (`sem`: models, describe, questions, ask, compile, rollups, model, ossie), `semantic-catalogs`, `parametric-tables`, `metadata`
+`tables`, `cache`, `queries`, `folders`, `exports`, `semantic` (`sem`: models, describe, questions, ask, compile, rollups, model, ossie, lookml), `semantic-catalogs`, `parametric-tables`, `metadata`
 (+ `table-list`, `relevant-tables`, `descriptions`, `relations`, `golden-sqls`, `categorical`, `callback`), `ai`, `drivers`, `embed`, `sql`, `api`,
 `governance` (`gov`: tags, masking-policies, masks, column-tags, table-tags, row-rules, attributes, policy, suggestions, changes, access, decisions, audit, apply), `groups`, `grants`, `members`, `roles`.
 `peaka help --format json` lists the full tree with every flag; `peaka <resource> --help` the verbs.
@@ -16,6 +16,10 @@ Business question (metrics such as revenue or counts by a dimension): check `pea
 fits, `peaka semantic describe CATALOG MODEL EXPLORE`, then `peaka semantic ask CATALOG MODEL EXPLORE -m metric -d dataset.field
 [-d dataset.time:month] [--segment dataset.segment] [-f field=value]`: Peaka writes the SQL from the model, and the answer says
 which rollup answered (`rollup.used`). A refusal (`SEMANTIC_REFUSAL`) names what the model offers instead.
+Models: `peaka semantic model template` starts one, `lookml import` and `ossie import` read another tool's; `model get` prints
+the revision to pass to `model save --if-match`.
+Access rules: `peaka runs`, `queries execute` and `semantic ask` say when a rule limited the rows or masked columns for you
+(`governance`, `note`, or stderr): totals then cover only what you may see, and a masked NULL is hidden, not empty.
 Data question: `peaka metadata table-list` (every table on one line), then
 `peaka metadata describe --format-out compact --table c.s.t --table …` for the chosen tables only, then SQL;
 when the list is `too_large`, `peaka metadata relevant-tables "QUESTION"`.

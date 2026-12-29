@@ -291,6 +291,7 @@ func streamRun(client *api.Client, project string, body map[string]any, limit in
 	var columns, types []string
 	var records []record
 	var tables []executedTable
+	var governance *queryGovernance
 	rows, truncated := 0, false
 	begin := func() error {
 		if columns != nil || len(page.Columns) == 0 {
@@ -312,6 +313,9 @@ func streamRun(client *api.Client, project string, body map[string]any, limit in
 	for {
 		if len(page.Tables) > 0 {
 			tables = page.Tables
+		}
+		if page.Governance != nil {
+			governance = page.Governance
 		}
 		if err := begin(); err != nil {
 			return err
@@ -374,6 +378,9 @@ func streamRun(client *api.Client, project string, body map[string]any, limit in
 		}
 	}
 	noteExecutedTables(tables)
+	if n := governanceNote(governance); n != "" {
+		rt.note("%s", n)
+	}
 	if truncated && rt.StdoutTTY {
 		rt.note("first %d rows shown (--max-rows 0 for all)", limit)
 	}

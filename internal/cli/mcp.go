@@ -121,7 +121,7 @@ func serveMCP(timeout time.Duration, governanceWrites bool, answerChars int) err
 			if t.Stdin != nil {
 				stdin = t.Stdin(a)
 			}
-			return withinAnswer(t.Name, runTool(ctx, exe, args, stdin, timeout, governanceWrites, answerChars), answerChars), nil
+			return withinAnswer(t.Name, runTool(ctx, exe, args, stdin, timeout, governanceWrites, answerChars, format != "jsonl"), answerChars), nil
 		})
 	}
 	server.AddResource(&mcp.Resource{URI: "peaka://guide", Name: "peaka_agent_guide", MIMEType: "text/markdown",
@@ -159,7 +159,10 @@ func forwardedGlobals(a map[string]any) []string {
 	return out
 }
 
-func runTool(ctx context.Context, exe string, args []string, stdin string, timeout time.Duration, governanceWrites bool, answerChars int) *mcp.CallToolResult {
+// runTool runs a command and answers with its output. With notes, what a successful command says on stderr follows as
+// a text of its own (a model's revision, that an access rule limited the rows); a query run's answer (jsonl) carries
+// its notes itself and is already measured to fit.
+func runTool(ctx context.Context, exe string, args []string, stdin string, timeout time.Duration, governanceWrites bool, answerChars int, notes bool) *mcp.CallToolResult {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, args...)
@@ -184,14 +187,18 @@ func runTool(ctx context.Context, exe string, args []string, stdin string, timeo
 		}
 		return toolError(fmt.Sprintf("%s\n(exit %d)", msg, code))
 	}
-	text := strings.TrimSpace(stdout.String())
+	text, said := strings.TrimSpace(stdout.String()), strings.TrimSpace(stderr.String())
 	if text == "" {
-		text = strings.TrimSpace(stderr.String())
+		text, said = said, ""
 		if text == "" {
 			text = `{"ok":true}`
 		}
 	}
-	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}
+	content := []mcp.Content{&mcp.TextContent{Text: text}}
+	if notes && said != "" {
+		content = append(content, &mcp.TextContent{Text: said})
+	}
+	return &mcp.CallToolResult{Content: content}
 }
 
 func toolError(text string) *mcp.CallToolResult {
@@ -341,7 +348,7 @@ func mcpTools() []mcpTool {
 				}
 				return []string{"help", "--agent"}
 			}, Format: "json"},
-		{Name: "peaka_sql", Description: "Run a Trino SQL statement on the project (read the peaka://sql-rules resource first). Qualify tables as catalog.schema.table. The answer is { columns, rows, returnedRows } with up to pageSize rows (500 by default) that fit one answer; when more rows follow it has a cursor and a note: aggregate or narrow in SQL for totals, or read the next page with peaka_read_query_page and the cursor (the query is not run again).",
+		{Name: "peaka_sql", Description: "Run a Trino SQL statement on the project (read the peaka://sql-rules resource first). Qualify tables as catalog.schema.table. The answer is { columns, rows, returnedRows } with up to pageSize rows (500 by default) that fit one answer; when more rows follow it has a cursor and a note: aggregate or narrow in SQL for totals, or read the next page with peaka_read_query_page and the cursor (the query is not run again). When it has governance, an access rule shaped it for you: rowsLimited means totals cover only the rows you may see, and a NULL in a masked column is hidden, not empty.",
 			Params: append([]mcpParam{{Name: "statement", Description: "the SQL", Required: true}}, append(pageParams, projectParam)...),
 			Args: func(a map[string]any) []string {
 				return cat([]string{"runs", "start", sarg(a, "statement")}, pageArgs(a))
@@ -391,7 +398,7 @@ func mcpTools() []mcpTool {
 			}},
 		{Name: "peaka_delete_query", Description: "Delete a saved query.", Params: []mcpParam{query, projectParam},
 			Args: func(a map[string]any) []string { return []string{"queries", "delete", sarg(a, "query"), "--yes"} }},
-		{Name: "peaka_execute_query", Description: "Run a saved query. The answer is { columns, rows, returnedRows } with up to pageSize rows (500 by default) that fit one answer; when more rows follow it has a cursor for peaka_read_query_page (the query is not run again).",
+		{Name: "peaka_execute_query", Description: "Run a saved query. The answer is { columns, rows, returnedRows } with up to pageSize rows (500 by default) that fit one answer; when more rows follow it has a cursor for peaka_read_query_page (the query is not run again). When it has governance, an access rule shaped it for you: rowsLimited means totals cover only the rows you may see, and a NULL in a masked column is hidden, not empty.",
 			Params: append([]mcpParam{query}, append(pageParams, projectParam)...),
 			Args: func(a map[string]any) []string {
 				return cat([]string{"runs", "start", "--query", sarg(a, "query")}, pageArgs(a))
@@ -493,7 +500,7 @@ func mcpTools() []mcpTool {
 		{Name: "peaka_list_semantic_rollups", Description: "A semantic catalog's rollups (pre-aggregated tables): explore, dimensions, metrics, refresh schedule, and ready: whether questions they fit are answered from them now (notReadyReason when not).",
 			Params: []mcpParam{semCatalog, projectParam},
 			Args:   func(a map[string]any) []string { return []string{"semantic", "rollups", sarg(a, "catalog")} }},
-		{Name: "peaka_get_semantic_model", Description: "The model document stored on a semantic catalog, to edit: as json (default) or yaml, or one model as an Apache Ossie document (as: ossie).",
+		{Name: "peaka_get_semantic_model", Description: "The model document stored on a semantic catalog, to edit: as json (default) or yaml, or one model as an Apache Ossie document (as: ossie). The revision that follows the document is what peaka_save_semantic_model takes as ifMatch.",
 			Params: []mcpParam{semCatalog, {Name: "as", Description: "json, yaml or ossie"}, {Name: "model", Description: "for ossie: the model when the catalog has several"}, projectParam},
 			Args: func(a map[string]any) []string {
 				return cat([]string{"semantic", "model", "get", sarg(a, "catalog")}, opt(a, "as", "--as"), opt(a, "model", "--model"))
@@ -504,7 +511,7 @@ func mcpTools() []mcpTool {
 				return []string{"semantic", "model", "validate", sarg(a, "catalog"), "-"}
 			},
 			Stdin: func(a map[string]any) string { return sarg(a, "document") }},
-		{Name: "peaka_save_semantic_model", Description: "Replace a semantic catalog's model document (JSON or YAML text); validated first, effective at once for everyone. Validate first and save only after the user has seen what changes. ifMatch: the revision the document was read at, so a save over someone else's is refused.",
+		{Name: "peaka_save_semantic_model", Description: "Replace a semantic catalog's model document (JSON or YAML text); validated first, effective at once for everyone. Validate first and save only after the user has seen what changes. Always pass ifMatch, the revision the document was read at, when changing a stored model: without it a change someone else saved in between is overwritten.",
 			Params: []mcpParam{semCatalog, semDocument, {Name: "ifMatch", Description: "the revision peaka_get_semantic_model reported"}, projectParam},
 			Args: func(a map[string]any) []string {
 				return cat([]string{"semantic", "model", "save", sarg(a, "catalog"), "-"}, opt(a, "ifMatch", "--if-match"))

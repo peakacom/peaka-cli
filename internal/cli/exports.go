@@ -24,6 +24,7 @@ type exportFlags struct {
 	systemColumns       bool
 	csvDelimiter        string
 	csvNoHeader         bool
+	csvBOM              bool
 	wait                bool
 	out                 string
 	timeout             time.Duration
@@ -37,6 +38,7 @@ func (f *exportFlags) bind(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&f.systemColumns, "system-columns", false, "include Peaka system columns (_id, _version, …)")
 	cmd.Flags().StringVar(&f.csvDelimiter, "delimiter", "", "CSV field delimiter")
 	cmd.Flags().BoolVar(&f.csvNoHeader, "csv-no-header", false, "CSV without a header row")
+	cmd.Flags().BoolVar(&f.csvBOM, "csv-bom", false, "start the CSV with the UTF-8 byte order mark, so that Excel reads it as UTF-8")
 	cmd.Flags().BoolVar(&f.wait, "wait", false, "wait until the export finishes and print the final record")
 	cmd.Flags().StringVarP(&f.out, "out", "O", "", "wait, then download the files into this directory (or file, for a single file); - for stdout")
 	cmd.Flags().DurationVar(&f.timeout, "wait-timeout", 30*time.Minute, "how long to wait")
@@ -61,6 +63,9 @@ func (f *exportFlags) body() map[string]any {
 	}
 	if f.csvNoHeader {
 		csv["includeHeader"] = false
+	}
+	if f.csvBOM {
+		csv["bom"] = true
 	}
 	if len(csv) > 0 {
 		b["csvOptions"] = csv

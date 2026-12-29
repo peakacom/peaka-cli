@@ -463,7 +463,8 @@ func newAPIKeysCmd() *cobra.Command {
 		opSpec{Use: "list", Short: "List the project's API keys (secrets are never returned)", Method: http.MethodGet, Path: "/projects/{project}/apiKeys",
 			Fields: []string{"apiKeyId", "name", "expiresAt"}},
 		opSpec{Use: "create", Short: "Create an API key; the secret is shown once", Method: http.MethodPost, Path: "/projects/{project}/apiKeys", Body: true,
-			Flags: []flagSpec{{Name: "name", Help: "key name", Required: true}, {Name: "expires-at", Key: "expiresAt", Help: "ISO-8601 expiry, e.g. 2027-01-01T00:00:00Z"}}},
+			Flags: []flagSpec{{Name: "name", Help: "key name", Required: true}, {Name: "expires-at", Key: "expiresAt", Help: "ISO-8601 expiry, e.g. 2027-01-01T00:00:00Z"},
+				{Name: "permissions", Kind: "strings", Help: "project permissions the key carries, e.g. view_project,fetch_tables,execute_query; each must be one you may hand out (left out: all of yours, or the read-only set for an app's login)"}}},
 		opSpec{Use: "delete ID", Short: "Delete an API key", Method: http.MethodDelete, Path: "/projects/{project}/apiKeys/{key}",
 			Args: []argSpec{{Name: "ID", Param: "key"}}, Confirm: "Delete API key {0}?", Empty: "Deleted."},
 	)

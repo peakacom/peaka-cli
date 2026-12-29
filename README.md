@@ -301,7 +301,9 @@ a program that reads the answers itself, rather than a model, can raise it with
 
 The same paging is on the command line: `peaka runs start "<SQL>"` (or
 `--query <name>`) prints the first page and its cursor, `peaka runs next
-<cursor>` the next one, `peaka runs cancel <cursor>` stops the run.
+<cursor>` the next one, `peaka runs cancel <cursor>` stops the run. An answer an
+access rule shaped for you has `governance` (`rowsLimited`, `masked`) and says so
+in its `note`; `peaka queries execute` says it on stderr.
 
 ## Skill
 

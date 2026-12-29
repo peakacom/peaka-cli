@@ -419,7 +419,7 @@ runs, with a code and what the model offers instead.`,
 		},
 	}
 
-	cmd.AddCommand(models, describe, questions, ask, compile, rollups, newSemanticModelCmd(), newSemanticOssieCmd())
+	cmd.AddCommand(models, describe, questions, ask, compile, rollups, newSemanticModelCmd(), newSemanticOssieCmd(), newSemanticLookmlCmd())
 	return cmd
 }
 
@@ -450,7 +450,7 @@ func documentBody(name string, header http.Header) (*api.RawBody, error) {
 }
 
 func newSemanticModelCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "model", Short: "Read, check, save and delete a semantic catalog's model document"}
+	cmd := &cobra.Command{Use: "model", Short: "Read, check, save, convert and delete a semantic catalog's model document"}
 
 	var as, exportModel string
 	get := &cobra.Command{
@@ -476,18 +476,11 @@ with "model save --if-match" is printed on stderr.`,
 				if exportModel != "" {
 					q.Set("model", exportModel)
 				}
-				var out struct {
-					Document string   `json:"document"`
-					Notes    []string `json:"notes"`
-				}
+				var out ossieDocument
 				if err := client.Get(rt.Ctx, base+"/ossie", q, &out); err != nil {
 					return err
 				}
-				for _, n := range out.Notes {
-					rt.note("%s", n)
-				}
-				_, err = fmt.Fprint(rt.Out, out.Document)
-				return err
+				return out.print()
 			case "", "json", "yaml":
 			default:
 				return api.Exit(api.ExitUsage, "--as is json, yaml or ossie")
@@ -666,12 +659,57 @@ someone saved the model in between.`,
 		},
 	}
 
-	cmd.AddCommand(get, validate, save, impact, del)
+	template := &cobra.Command{
+		Use:   "template",
+		Short: "A starter model document that shows every part of the format",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			project, client, err := projectClient()
+			if err != nil {
+				return err
+			}
+			var out any
+			if err := client.Get(rt.Ctx, semanticPath(project, "/model-template"), nil, &out); err != nil {
+				return err
+			}
+			return rt.print(out)
+		},
+	}
+
+	var convertTo string
+	convert := &cobra.Command{
+		Use:   "convert FILE",
+		Short: "Write a model document (- for stdin) as YAML or JSON; nothing is checked or stored",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			to := strings.ToLower(convertTo)
+			if to != "yaml" && to != "json" {
+				return api.Exit(api.ExitUsage, "--to is yaml or json")
+			}
+			project, client, err := projectClient()
+			if err != nil {
+				return err
+			}
+			body, err := documentBody(args[0], nil)
+			if err != nil {
+				return err
+			}
+			var raw []byte
+			if _, err := client.Do(rt.Ctx, http.MethodPost, semanticPath(project, "/model/convert"), url.Values{"format": {to}}, body, &raw); err != nil {
+				return err
+			}
+			_, err = fmt.Fprint(rt.Out, string(raw))
+			return err
+		},
+	}
+	convert.Flags().StringVar(&convertTo, "to", "yaml", "yaml or json")
+
+	cmd.AddCommand(get, validate, save, impact, del, template, convert)
 	return cmd
 }
 
 func newSemanticOssieCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "ossie", Short: "Apache Ossie: read another tool's semantic model into a draft Peaka model"}
+	cmd := &cobra.Command{Use: "ossie", Short: "Apache Ossie: read another tool's semantic model into a draft Peaka model, or write a draft as Ossie"}
 	var name, catalog, format string
 	imp := &cobra.Command{
 		Use:   "import FILE",
@@ -705,6 +743,87 @@ func newSemanticOssieCmd() *cobra.Command {
 	imp.Flags().StringVar(&name, "name", "", "model name when the document has none")
 	imp.Flags().StringVar(&catalog, "catalog", "", "catalog to read two-part sources (schema.table) in")
 	imp.Flags().StringVar(&format, "as", "", "format of the returned model: json (default) or yaml")
+
+	var exportModel, exportFormat string
+	exp := &cobra.Command{
+		Use:   "export FILE",
+		Short: "Write a model document (JSON or YAML; - for stdin) as an Ossie document; nothing is stored",
+		Long: `Prints the Ossie document of a draft, saved or not; what only Peaka reads is noted on stderr. For the model
+stored on a catalog use "peaka semantic model get CATALOG --as ossie".`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			project, client, err := projectClient()
+			if err != nil {
+				return err
+			}
+			body, err := documentBody(args[0], nil)
+			if err != nil {
+				return err
+			}
+			q := url.Values{}
+			for k, v := range map[string]string{"model": exportModel, "format": exportFormat} {
+				if v != "" {
+					q.Set(k, v)
+				}
+			}
+			var out ossieDocument
+			resp, err := client.Do(rt.Ctx, http.MethodPost, semanticPath(project, "/ossie/export"), q, body, &out)
+			if err != nil || resp.Status == 0 {
+				return err
+			}
+			return out.print()
+		},
+	}
+	exp.Flags().StringVar(&exportModel, "model", "", "the model to export when the document has several")
+	exp.Flags().StringVar(&exportFormat, "as", "", "yaml (default) or json")
+	cmd.AddCommand(imp, exp)
+	return cmd
+}
+
+// ossieDocument is an Ossie export: the document as text, and what another tool will not see of the model.
+type ossieDocument struct {
+	Document string   `json:"document"`
+	Notes    []string `json:"notes"`
+}
+
+func (d ossieDocument) print() error {
+	for _, n := range d.Notes {
+		rt.note("%s", n)
+	}
+	_, err := fmt.Fprint(rt.Out, d.Document)
+	return err
+}
+
+func newSemanticLookmlCmd() *cobra.Command {
+	cmd := &cobra.Command{Use: "lookml", Short: "LookML: read views and explores into a draft Peaka model"}
+	var name string
+	imp := &cobra.Command{
+		Use:   "import FILE",
+		Short: "Read LookML (- for stdin) into a draft model; nothing is stored",
+		Long: `Prints the draft model with what did not come across. Read both, then check the draft with
+"peaka semantic model validate" and save it with "peaka semantic model save".`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			project, client, err := projectClient()
+			if err != nil {
+				return err
+			}
+			data, err := readInput(args[0])
+			if err != nil {
+				return err
+			}
+			q := url.Values{}
+			if name != "" {
+				q.Set("name", name)
+			}
+			var out any
+			if _, err := client.Do(rt.Ctx, http.MethodPost, semanticPath(project, "/lookml/import"), q, &api.RawBody{ContentType: "text/plain", Data: data}, &out); err != nil {
+				return err
+			}
+			return rt.print(out)
+		},
+	}
+	imp.Flags().StringVar(&name, "name", "", "name of the model it becomes (default: imported)")
 	cmd.AddCommand(imp)
 	return cmd
 }
