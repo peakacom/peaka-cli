@@ -576,7 +576,7 @@
         ],
         "summary": "List Projects",
         "description": "Fetches all Projects within the given Workspace.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "listProjects_1",
+        "operationId": "listProjects",
         "parameters": [
           {
             "name": "organizationId",
@@ -669,7 +669,7 @@
         ],
         "summary": "Create Project",
         "description": "Creates a new Project within the given Workspace.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "createProject_1",
+        "operationId": "createProject",
         "parameters": [
           {
             "name": "organizationId",
@@ -769,7 +769,7 @@
         ],
         "summary": "Read Project",
         "description": "Returns details of a specified Project.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "readProject_1",
+        "operationId": "readProject",
         "parameters": [
           {
             "name": "organizationId",
@@ -858,7 +858,7 @@
         ],
         "summary": "Update Project",
         "description": "Updates the specified Project within a Workspace.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "updateProject_1",
+        "operationId": "updateProject",
         "parameters": [
           {
             "name": "organizationId",
@@ -967,7 +967,7 @@
         ],
         "summary": "Delete Project",
         "description": "Deletes the specified Project within a Workspace.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "deleteProject_1",
+        "operationId": "deleteProject",
         "parameters": [
           {
             "name": "organizationId",
@@ -1037,7 +1037,7 @@
         ],
         "summary": "List Projects",
         "description": "<strong>Deprecated.</strong> Use the <code>List Projects</code> endpoint under Organization instead.\n\nRetrieves all Projects accessible by the authenticated user.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "listProjects",
+        "operationId": "listProjects_1",
         "responses": {
           "200": {
             "description": "Successful operation",
@@ -1107,7 +1107,7 @@
         ],
         "summary": "Create Project",
         "description": "<strong>Deprecated.</strong> Use the <code>Create Project</code> endpoint under Organization instead.\n\nCreates a new Project.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "createProject",
+        "operationId": "createProject_1",
         "requestBody": {
           "description": "Project to create",
           "content": {
@@ -1185,7 +1185,7 @@
         ],
         "summary": "Read Project",
         "description": "<strong>Deprecated.</strong> Use the <code>Read Project</code> endpoint under Organization instead.\n\nReturns details of a specified Project.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "readProject",
+        "operationId": "readProject_1",
         "parameters": [
           {
             "name": "projectId",
@@ -1254,7 +1254,7 @@
         ],
         "summary": "Update Project",
         "description": "<strong>Deprecated.</strong> Use the <code>Update Project</code> endpoint under Organization instead.\n\nUpdates the specified Project.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "updateProject",
+        "operationId": "updateProject_1",
         "parameters": [
           {
             "name": "projectId",
@@ -1343,7 +1343,7 @@
         ],
         "summary": "Delete Project",
         "description": "<strong>Deprecated.</strong> Use the <code>Delete Project</code> endpoint under Organization instead.\n\nDeletes the specified Project.\n\nA Project is a unit of work where queries, data tables, and semantic catalogs are managed. Projects live inside Workspaces.\n",
-        "operationId": "deleteProject",
+        "operationId": "deleteProject_1",
         "parameters": [
           {
             "name": "projectId",
@@ -1494,6 +1494,19 @@
                   "value": {
                     "name": "test"
                   }
+                },
+                "Read-only API Key": {
+                  "description": "Read-only API Key",
+                  "value": {
+                    "name": "dashboard",
+                    "permissions": [
+                      "view_project",
+                      "fetch_catalogs",
+                      "fetch_tables",
+                      "fetch_queries",
+                      "execute_query"
+                    ]
+                  }
                 }
               }
             }
@@ -1513,7 +1526,7 @@
                     "description": "API Key",
                     "value": {
                       "name": "test",
-                      "apiKey": "TtgGcQFq.s3fzROFoop8uHG4pS2LYhoqn1rLb6oW6",
+                      "apiKey": "<keyPrefix>.<keySecret>",
                       "apiKeyId": "21fd1a8d-88d5-4295-b792-5b2113138057"
                     }
                   }
@@ -2016,6 +2029,92 @@
         }
       }
     },
+    "/connections/{projectId}/oauth2/complete": {
+      "post": {
+        "tags": [
+          "Connections"
+        ],
+        "summary": "Complete an Oauth2 connection",
+        "description": "Makes a connection that was started with `requireCompletion`, with the `completion` code its\n`connectionCallback` was opened with. Call it from your server, after you have checked that the\nperson signed in to your application is the one who started the connection. A code works once, for\nits own project, and only until three minutes after the connection was started.\n",
+        "operationId": "completeOauth2",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mtKDhe1U"
+          }
+        ],
+        "requestBody": {
+          "description": "The completion code",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Oauth2Completion"
+              },
+              "examples": {
+                "Complete Request": {
+                  "description": "Complete Request",
+                  "value": {
+                    "completion": "q3Zt0c4mV8xK1sYbN7uE2hRj5LwPfG9aTdXo6CiBvMnAeQkU"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Connection created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connection"
+                },
+                "examples": {
+                  "Successful Oauth2 Connection": {
+                    "description": "Sample Google Analytics Connection",
+                    "value": {
+                      "id": "6243f42a-42d0-4821-a90f-763cda6cda50",
+                      "name": "exampleOauth2Connection",
+                      "type": "google_analytics"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
     "/connections/{projectId}/{connectionId}": {
       "get": {
         "tags": [
@@ -2135,9 +2234,9 @@
                     "name": "exampleHubspotConnection",
                     "type": "hubspot",
                     "credential": {
-                      "clientId": "15d6b8c5-48ea-4955-8ce5-d04bb9adad25",
-                      "clientSecret": "64d70b56-ae19-4fee-9fa2-3e9113bcb202",
-                      "refreshToken": "eu1-eae3-1af4-583d-91d4-f6414699feea"
+                      "clientId": "<hubspotOauthAppClientId>",
+                      "clientSecret": "<hubspotOauthAppClientSecret>",
+                      "refreshToken": "<OauthRefreshToken>"
                     }
                   }
                 },
@@ -2804,7 +2903,7 @@
         ],
         "summary": "List Tables",
         "description": "Lists all tables available under the specified schema of a catalog. Each table entry includes its catalog and schema context along with caching metadata (`isCacheable`, `isDynamicTable`, `isCached`, `supportedCacheTypes`). `supportedCacheTypes` lists the cache types (`FULL_REFRESH`, `INCREMENTAL`) that can be used when creating a cache for the table; it is empty when the table is not cacheable, and absent when capability information could not be resolved. For the internal catalog, this includes [Peaka Tables](https://docs.peaka.com/connecting-your-data/peaka-table) and [Peaka BI Tables](https://docs.peaka.com/connecting-your-data/peaka-big-table).",
-        "operationId": "listTables_1",
+        "operationId": "listTables",
         "parameters": [
           {
             "name": "projectId",
@@ -2914,7 +3013,7 @@
         ],
         "summary": "List Columns",
         "description": "Lists all columns for a specific table within a catalog. Returns full column metadata including name, data type, display name, default value, and constraints (nullability, uniqueness). Some connectors expose additional virtual columns (prefixed with `_q_`) that can be used to pass query-time parameters to the data source.",
-        "operationId": "listColumns_1",
+        "operationId": "listColumns",
         "parameters": [
           {
             "name": "projectId",
@@ -4274,7 +4373,7 @@
         ],
         "summary": "List Tables",
         "description": "Lists all [Peaka Tables](https://docs.peaka.com/connecting-your-data/peaka-table) in the project. Peaka Table is an internal relational database within Peaka that allows you to organize and manage data efficiently. It supports structured data storage and enables you to add, delete, filter, and edit your data, including JSON data types. It is best suited for smaller datasets requiring frequent edits and broader data type support. See also: [Differences of Peaka Table and Peaka BI Table](https://docs.peaka.com/connecting-your-data/differences-of-peaka-table-and-peaka-bi-table)",
-        "operationId": "listTables",
+        "operationId": "listTables_1",
         "parameters": [
           {
             "name": "projectId",
@@ -4468,7 +4567,7 @@
         ],
         "summary": "List Columns",
         "description": "Lists all columns defined in the specified [Peaka Table](https://docs.peaka.com/connecting-your-data/peaka-table). Returns column metadata including name, data type, display name, default value, and constraints such as nullability and uniqueness.",
-        "operationId": "listColumns",
+        "operationId": "listColumns_1",
         "parameters": [
           {
             "name": "projectId",
@@ -5554,6 +5653,369 @@
         }
       }
     },
+    "/data/projects/{projectId}/queries/executeAsync": {
+      "post": {
+        "tags": [
+          "Data -- Queries"
+        ],
+        "summary": "Execute Query (async)",
+        "description": "Starts a query and answers with its first page. Accepts the same requests as Execute Query (a query builder object, a query ID, a query name, or a raw SQL statement) and shapes rows with the same **`format`** (CELL_TYPED, SIMPLE or COMPACT).\n\nEvery answer has the run's `state`, its `columns` (name and `dataType`) and the rows of that page in `data`, and `complete`. While there is more, `complete` is false, `nextUri` is the next page to GET and `note` says so in words: a page with no rows while the run is still going is not an empty result. The answer is whole only on a page with `complete` true and no `nextUri`. An answer waits up to `maxWait` seconds for rows before it is sent without them. Pages come from the query engine's own paging, so reading them never runs the query again. A statement, a query ID or a query name returns every row; a query builder object keeps Execute Query's `limit`.\n\nA run whose next page is not read within 5 minutes is dropped: its page then answers 410 and the query has to be started again. DELETE a page's URL to stop a run before its end.\n",
+        "operationId": "executeAsync",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mtKDhe1U"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Response format: CELL_TYPED (default), SIMPLE, or COMPACT",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "COMPACT"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Rows per page, 1 to 10000 (default 1000)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1000
+          },
+          {
+            "name": "maxBytes",
+            "in": "query",
+            "description": "Stop a page before its rows, as shaped by format, pass this many bytes (1024 to 16777216, the default); a page has at least one row",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 40000
+          },
+          {
+            "name": "maxWait",
+            "in": "query",
+            "description": "Seconds to wait for rows before answering without them, 0 to 60 (default 60)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 60
+          }
+        ],
+        "requestBody": {
+          "description": "The query to run, as for Execute Query",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/QueryExecuteRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QueryExecuteRequestId"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QueryExecuteRequestName"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QueryExecuteRequestStatement"
+                  }
+                ]
+              },
+              "examples": {
+                "Execute by SQL Statement": {
+                  "description": "Execute by SQL Statement",
+                  "value": {
+                    "statement": "SELECT id, status FROM \"stripe\".\"payment\".\"charges\" ORDER BY id"
+                  }
+                },
+                "Execute by Query ID": {
+                  "description": "Execute by Query ID",
+                  "value": {
+                    "id": "709922802836177297"
+                  }
+                },
+                "Execute by Query Name": {
+                  "description": "Execute by Query Name",
+                  "value": {
+                    "qualifiedName": "peaka.query.samplequery"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The first page of the run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryPage"
+                },
+                "example": {
+                  "queryId": "20261201_093012_00042_x7k2p",
+                  "state": "RUNNING",
+                  "columns": [
+                    {
+                      "columnName": "id",
+                      "dataType": "bigint"
+                    },
+                    {
+                      "columnName": "status",
+                      "dataType": "varchar"
+                    }
+                  ],
+                  "data": [
+                    [
+                      "39178",
+                      "DELIVERED"
+                    ],
+                    [
+                      "39122",
+                      "IN_TRANSIT"
+                    ]
+                  ],
+                  "complete": false,
+                  "note": "This page holds 2 rows; the run has not finished, so more may follow. GET nextUri to continue; the answer is complete only on a page with complete=true and no nextUri.",
+                  "nextUri": "https://partner.peaka.studio/api/v1/data/projects/mtKDhe1U/queries/executeAsync/20261201_093012_00042_x7k2p?page=eyJwIjoi...&format=COMPACT"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/queries/executeAsync/{queryId}": {
+      "get": {
+        "tags": [
+          "Data -- Queries"
+        ],
+        "summary": "Read Query Page (async)",
+        "description": "The next page of a run started with Execute Query (async): GET the `nextUri` of the last answer as it is. Answers like Execute Query (async); the last page has no `nextUri`. A page is read once the one after it is asked for: an earlier page then answers 410.",
+        "operationId": "readPage",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mtKDhe1U"
+          },
+          {
+            "name": "queryId",
+            "in": "path",
+            "description": "Id of the run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "20261201_093012_00042_x7k2p"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page, as nextUri gives it",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Response format: CELL_TYPED (default), SIMPLE, or COMPACT",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Rows per page, 1 to 10000 (default 1000)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "maxBytes",
+            "in": "query",
+            "description": "Stop a page before its rows, as shaped by format, pass this many bytes (1024 to 16777216, the default); a page has at least one row",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "maxWait",
+            "in": "query",
+            "description": "Seconds to wait for rows before answering without them, 0 to 60 (default 60)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryPage"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The page is gone: the run moved past it, ended, or was dropped",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      },
+      "delete": {
+        "tags": [
+          "Data -- Queries"
+        ],
+        "summary": "Cancel Query (async)",
+        "description": "Stops a run started with Execute Query (async): send DELETE to the `nextUri` of its last answer.",
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mtKDhe1U"
+          },
+          {
+            "name": "queryId",
+            "in": "path",
+            "description": "Id of the run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "20261201_093012_00042_x7k2p"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page, as nextUri gives it",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
     "/data/projects/{projectId}/queries/{queryId}": {
       "get": {
         "tags": [
@@ -6414,8 +6876,11 @@
           }
         ],
         "responses": {
-          "409": {
-            "description": "Folder is not empty (use force=true to delete)",
+          "204": {
+            "description": "Folder deleted successfully"
+          },
+          "404": {
+            "description": "Folder not found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6424,11 +6889,8 @@
               }
             }
           },
-          "204": {
-            "description": "Folder deleted successfully"
-          },
-          "404": {
-            "description": "Folder not found",
+          "409": {
+            "description": "Folder is not empty (use force=true to delete)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6525,8 +6987,8 @@
               }
             }
           },
-          "409": {
-            "description": "A folder with this name already exists at the same level",
+          "404": {
+            "description": "Folder not found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6535,8 +6997,8 @@
               }
             }
           },
-          "404": {
-            "description": "Folder not found",
+          "409": {
+            "description": "A folder with this name already exists at the same level",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6616,26 +7078,6 @@
           "required": true
         },
         "responses": {
-          "409": {
-            "description": "A folder with this name already exists in the target folder",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The folder cannot be moved into itself or one of its sub-folders",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Folder moved successfully",
             "content": {
@@ -6655,6 +7097,26 @@
           },
           "404": {
             "description": "Folder not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The folder cannot be moved into itself or one of its sub-folders",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A folder with this name already exists in the target folder",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6734,16 +7196,6 @@
           "required": true
         },
         "responses": {
-          "404": {
-            "description": "Parent folder not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "201": {
             "description": "Folder created successfully",
             "content": {
@@ -6757,6 +7209,16 @@
                   "path": "/Reports/Monthly",
                   "parentId": "550e8400-e29b-41d4-a716-446655440000",
                   "createdAt": "2025-01-15T10:31:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Parent folder not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -7117,6 +7579,1629 @@
         }
       }
     },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/model": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Get a semantic model document",
+        "description": "The model document stored on a semantic catalog (one model object or an array of them), or null. `format=yaml` answers the same document in YAML (application/yaml).",
+        "operationId": "getModelDocument",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "json (default) or yaml",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yaml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      },
+      "put": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Save a semantic model document",
+        "description": "Replaces the model document of a semantic catalog, JSON or YAML (send application/yaml; it is stored as the same JSON, without YAML comments). It is validated first and refused with every problem found; a saved document takes effect at once. Answers with the model names it defines. Needs the permission to manage catalogs; a catalog shared into the project is changed in its owner project.\n\nGet a semantic model document answers with an `ETag`. Send it back as `If-Match` and the save is refused with 409 CONFLICT when someone saved the model in between, so their edit is not overwritten; without `If-Match` the save is unconditional. The answer carries the new `ETag`.",
+        "operationId": "saveModel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      },
+      "delete": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Delete a semantic model document",
+        "description": "Removes the model document of a semantic catalog; the catalog stays, without models. Questions and rollups kept as tables are dropped, and queries over its explores stop answering, in this project and in the projects it is shared with. Read See what deleting a semantic model removes first. Needs the permission to manage catalogs; a catalog shared into the project cannot be deleted from it.",
+        "operationId": "deleteModel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/model/delete-impact": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "See what deleting a semantic model removes",
+        "description": "What Delete a semantic model document would remove: the models, how many explores and saved questions they define, the questions and rollups kept as tables (dropped with the model), and the projects the catalog is shared with, whose queries over it stop answering. Nothing is changed. Needs the permission to manage catalogs.",
+        "operationId": "deleteImpact",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What would be removed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "catalog": "telco",
+                  "models": [
+                    "telco"
+                  ],
+                  "explores": 3,
+                  "questions": 12,
+                  "persisted": [
+                    "telco.monthly_revenue"
+                  ],
+                  "sharedWith": [
+                    "Vkyx6TZL"
+                  ],
+                  "unreadable": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/model/ossie": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Export a semantic model to Apache Ossie",
+        "description": "One model of the catalog as an Apache Ossie document (core spec 0.3), for another tool to read. Datasets, fields, keys, relationships and metrics are portable: each metric is one SQL aggregate that computes the same number. What Ossie has no place for (explores, aliases, default filters, parameters, saved questions, time grains) is kept under a PEAKA extension, so importing the document back loses nothing; `notes` lists it. Name the model when the catalog has several.",
+        "operationId": "exportOssie",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "description": "Model name; needed when the catalog has several",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "healthcare"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "yaml (default) or json",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yaml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Ossie document",
+            "content": {
+              "application/json": {
+                "example": {
+                  "document": "version: 0.3.0.dev0\nname: healthcare\n...",
+                  "format": "yaml",
+                  "model": "healthcare",
+                  "fileName": "healthcare.ossie.yaml",
+                  "notes": [
+                    "Kept for Peaka only (another tool will not see them): 2 explores."
+                  ],
+                  "models": [
+                    "healthcare"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/model/validate": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Validate a semantic model document",
+        "description": "Checks a model document, JSON or YAML (send application/yaml), with the validator saving uses and reports every problem, not just the first. Nothing is stored. Needs the permission to manage catalogs.",
+        "operationId": "validateModel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The verdict",
+            "content": {
+              "application/json": {
+                "example": {
+                  "valid": false,
+                  "models": [],
+                  "problems": [
+                    "model 'healthcare': metric 'x' refers to unknown field 'encounters.nope'"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/models/{model}": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Describe a semantic model",
+        "description": "One model: its explores (each with how many metrics and dimensions it offers and what it applies to every answer), its parameters and its saved questions, each written as the statement that asks it.",
+        "operationId": "describeModel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          },
+          {
+            "name": "model",
+            "in": "path",
+            "description": "Model name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "healthcare"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/models/{model}/explores/{explore}": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Describe a semantic explore",
+        "description": "Everything needed to ask one explore a question: its metrics (name, aggregation, type, description), its dimensions (name, type, description, the values it takes when declared, and for a time field the grains it can be broken down by, asked as `dataset.field__<grain>`), the model's parameters, what the explore applies to every answer (`restrictions`, including filters a question must carry), a runnable example and the saved questions that ask it.",
+        "operationId": "describeExplore",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          },
+          {
+            "name": "model",
+            "in": "path",
+            "description": "Model name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "healthcare"
+          },
+          {
+            "name": "explore",
+            "in": "path",
+            "description": "Explore name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "encounters"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The explore's definition",
+            "content": {
+              "application/json": {
+                "example": {
+                  "model": "healthcare",
+                  "explore": "encounters",
+                  "reference": "test.healthcare.encounters",
+                  "metrics": [
+                    {
+                      "metric": "encounter_count",
+                      "aggregation": "count",
+                      "type": "bigint",
+                      "description": "Number of encounters"
+                    }
+                  ],
+                  "dimensions": [
+                    {
+                      "dimension": "patients.gender",
+                      "type": "varchar",
+                      "values": [
+                        "female",
+                        "male"
+                      ]
+                    },
+                    {
+                      "dimension": "encounters.start",
+                      "type": "timestamp(6)",
+                      "grains": [
+                        "day",
+                        "week",
+                        "month",
+                        "quarter",
+                        "year"
+                      ],
+                      "askAs": "encounters.start__<grain>"
+                    }
+                  ],
+                  "ask": {
+                    "reference": "test.healthcare.encounters",
+                    "example": "SELECT \"patients.gender\", encounter_count\nFROM test.healthcare.encounters\nGROUP BY 1"
+                  },
+                  "answers": [
+                    {
+                      "name": "encounters_by_month",
+                      "statement": "SELECT ..."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/catalogs/{catalogId}/rollups": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "List the rollups of a semantic model",
+        "description": "The rollups of a semantic catalog's models: the explore each summarises, the breakdowns and totals it keeps, how it is refreshed, and whether questions it fits are answered from its table now. When one is not, `notReadyReason` says why (not built yet, read live because a row rule applies to its sources); those questions are computed from the sources meanwhile, with the same answer. A catalog shared into the project lists its owner's rollups.",
+        "operationId": "listRollups",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "path",
+            "description": "ID of the semantic catalog",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rollups",
+            "content": {
+              "application/json": {
+                "example": {
+                  "catalog": "telco",
+                  "rollups": [
+                    {
+                      "model": "telco",
+                      "name": "monthly",
+                      "explore": "subscriber_kpi",
+                      "dimensions": [
+                        "kpi.month:month",
+                        "kpi.segment"
+                      ],
+                      "metrics": [
+                        "subscribers",
+                        "revenue"
+                      ],
+                      "cron": "0 3 * * *",
+                      "ready": true
+                    }
+                  ],
+                  "unreadable": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/lookml/import": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Import LookML",
+        "description": "Reads LookML (views, explores, joins, dimensions, measures) into a semantic model document. Nothing is stored: the answer is the model and what did not come across; save the model with Save a semantic model document after reading it.",
+        "operationId": "importLookml",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Name of the model it becomes (default imported)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "ecommerce"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/model-template": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Get a starter semantic model document",
+        "description": "A complete example model document from the model library this service validates with, so it shows every part of the format as it is accepted today. Keys starting with an underscore are comments and are ignored when the document is saved. Replace its sources and names with your own. `format=yaml` answers it in YAML.",
+        "operationId": "getModelTemplate",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "json (default) or yaml",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yaml"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/model/convert": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Convert a semantic model document between JSON and YAML",
+        "description": "Answers the model document sent (JSON or YAML; send application/yaml for YAML) in the format asked for, the same tree. Nothing is validated or stored.",
+        "operationId": "convertModel",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "yaml or json",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yaml"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/models": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "List semantic models",
+        "description": "The project's semantic catalogs, the models each holds and the explores each model offers. An explore is what a question is asked of: `reference` is how SQL names it (catalog.model.explore). A catalog shared into the project lists its owner's models and says `shared`. `problems` names anything that did not load.\n\nDescribe an explore for its metrics, dimensions and parameters before asking it.",
+        "operationId": "listModels",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "query",
+            "description": "Only this semantic catalog",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Semantic catalogs and their models",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "catalogId": "1302097893712200028",
+                    "catalog": "test",
+                    "shared": false,
+                    "models": [
+                      {
+                        "model": "healthcare",
+                        "description": "Patients, encounters and vitals",
+                        "explores": [
+                          {
+                            "explore": "encounters",
+                            "description": "One row per hospital encounter",
+                            "reference": "test.healthcare.encounters"
+                          }
+                        ],
+                        "parameters": [],
+                        "questions": 4
+                      }
+                    ],
+                    "problems": []
+                  }
+                ]
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/ossie/export": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Export a model document to Apache Ossie",
+        "description": "As Export a semantic model to Apache Ossie, for a model document sent in the request (a draft, saved or not) instead of the one stored on a catalog. Nothing is stored.",
+        "operationId": "exportOssieDraft",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "description": "Model name; needed when the document has several",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "healthcare"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "yaml (default) or json",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "yaml"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/ossie/import": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Import an Apache Ossie document",
+        "description": "Reads an Ossie document (YAML or JSON, from Peaka or another tool) into a semantic model document. Nothing is stored: save the returned `model` with Save a semantic model document after reading `untranslated` (other vendors' extensions, dialects Peaka does not read, metrics changed outside Peaka) and `problems` (what saving would refuse). `catalog` reads two-part sources (schema.table) in that catalog; `format` is the format of the returned model.",
+        "operationId": "importOssie",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Model name when the document has none",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "telco"
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "description": "Catalog for two-part sources",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "oracle"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "json (default) or yaml",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "json"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/query": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Ask a semantic question",
+        "description": "Asks one explore a question given as fields - metrics, dimensions with grains, filters, totals restrictions, parameters, sort and limit - and answers with the first page of its rows, like Execute Query (async): `columns`, `data` shaped by `format`, `complete`, and `nextUri` with a `note` while more rows follow or the run is still going (read it with Read Query Page) - an empty page with `complete` false is not an empty answer. `statement` is the SQL the question was asked as; it runs as the caller, so masks, row rules and grants apply as they do to SQL.\n\nA question the model cannot answer is refused with 422 SEMANTIC_REFUSAL before anything runs; see Compile a semantic question.",
+        "operationId": "query",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Response format: CELL_TYPED (default), SIMPLE, or COMPACT",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "COMPACT"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Rows per page, 1 to 10000 (default 1000)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1000
+          },
+          {
+            "name": "maxBytes",
+            "in": "query",
+            "description": "Stop a page before its rows pass this many bytes (1024 to 16777216)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 40000
+          },
+          {
+            "name": "maxWait",
+            "in": "query",
+            "description": "Seconds to wait for rows before answering without them, 0 to 60 (default 60)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 60
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemanticQueryRequest"
+              },
+              "example": {
+                "catalogId": "1302097893712200028",
+                "model": "healthcare",
+                "explore": "encounters",
+                "metrics": [
+                  "encounter_count"
+                ],
+                "dimensions": [
+                  "patients.gender",
+                  {
+                    "field": "encounters.start",
+                    "grain": "year"
+                  }
+                ],
+                "filters": {
+                  "encounters.start": {
+                    "op": "gte",
+                    "value": "@today-1825d"
+                  }
+                },
+                "sort": [
+                  {
+                    "field": "encounter_count",
+                    "direction": "desc"
+                  }
+                ],
+                "limit": 20
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The first page of the answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticQueryPage"
+                },
+                "example": {
+                  "statement": "SELECT \"patients.gender\", encounter_count\nFROM test.healthcare.encounters\nGROUP BY 1\nORDER BY \"encounter_count\" DESC\nLIMIT 20",
+                  "reference": "test.healthcare.encounters",
+                  "queryId": "20261202_101500_00042_x7k2p",
+                  "state": "FINISHED",
+                  "columns": [
+                    {
+                      "columnName": "patients.gender",
+                      "dataType": "varchar"
+                    },
+                    {
+                      "columnName": "encounter_count",
+                      "dataType": "bigint"
+                    }
+                  ],
+                  "data": [
+                    [
+                      "female",
+                      39012
+                    ],
+                    [
+                      "male",
+                      37666
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The model refused the question (SEMANTIC_REFUSAL) or the request is invalid (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/query/compile": {
+      "post": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "Compile a semantic question",
+        "description": "The SQL statement a question becomes, checked against the model; nothing runs. A question the model cannot answer is refused here as it would be when run: 422 with code SEMANTIC_REFUSAL, and in `params` the model's own `code` (UNKNOWN_METRIC, REQUIRED_FILTER, ...), `fix` (query: change the question; elsewhere: not something this explore answers; model: the model has to change; system) and, where it helps, `about.offered`: what does exist.",
+        "operationId": "compile",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemanticQueryRequest"
+              },
+              "example": {
+                "catalogId": "1302097893712200028",
+                "model": "healthcare",
+                "explore": "encounters",
+                "metrics": [
+                  "encounter_count"
+                ],
+                "dimensions": [
+                  "patients.gender",
+                  {
+                    "field": "encounters.start",
+                    "grain": "year"
+                  }
+                ],
+                "filters": {
+                  "encounters.start": {
+                    "op": "gte",
+                    "value": "@today-1825d"
+                  }
+                },
+                "sort": [
+                  {
+                    "field": "encounter_count",
+                    "direction": "desc"
+                  }
+                ],
+                "limit": 20
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The statement",
+            "content": {
+              "application/json": {
+                "example": {
+                  "statement": "SELECT \"patients.gender\", \"encounters.start__year\", encounter_count\nFROM test.healthcare.encounters\nWHERE \"encounters.start\" >= '@today-1825d'\nGROUP BY 1, 2\nORDER BY \"encounter_count\" DESC\nLIMIT 20",
+                  "reference": "test.healthcare.encounters",
+                  "catalogId": "1302097893712200028",
+                  "limit": 20
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The model refused the question (SEMANTIC_REFUSAL) or the request is invalid (VALIDATION_FAILED)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
+    "/data/projects/{projectId}/semantic/questions": {
+      "get": {
+        "tags": [
+          "Data -- Semantic Models"
+        ],
+        "summary": "List saved semantic questions",
+        "description": "The questions the project's models already answer. Each is written as the statement that asks it (`statement`, runnable with Execute Query), and `reference` is the view it is published as. A question with `persist` is kept as a table; `built` says whether that table is ready.",
+        "operationId": "listQuestions",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "description": "ID of the Project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SC7Hn1gw"
+          },
+          {
+            "name": "catalogId",
+            "in": "query",
+            "description": "Only this semantic catalog",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1302097893712200028
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "description": "Only this model",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "healthcare"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonNode"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Peaka or a system it called failed; quote `traceId` to support.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-mint": {
+          "content": "<span style={{display: \"flex\", gap: \"10px\", flexDirection: \"row\", alignItems: \"center\"}}>\n    <img src=\"https://cdn.peaka.com/badges/partner-api-key-badge.png\"/>\n    <img src=\"https://cdn.peaka.com/badges/project-api-key-badge.png\"/>\n</span>\n"
+        }
+      }
+    },
     "/data/projects/{projectId}/cache": {
       "post": {
         "tags": [
@@ -7190,12 +9275,12 @@
           "required": true
         },
         "responses": {
-          "409": {
-            "description": "A cache already exists for this table.",
+          "200": {
+            "description": "Cache created successfully. Returns the created cache configuration including its generated ID and schedules.",
             "content": {
-              "application/problem+json": {
+              "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Cache"
                 }
               }
             }
@@ -7210,12 +9295,12 @@
               }
             }
           },
-          "200": {
-            "description": "Cache created successfully. Returns the created cache configuration including its generated ID and schedules.",
+          "409": {
+            "description": "A cache already exists for this table.",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Cache"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -7445,22 +9530,22 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cache not found for the given cacheId.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Cache settings retrieved successfully.",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/Cache"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cache not found for the given cacheId.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -7558,6 +9643,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Cache settings updated successfully. Returns the updated cache configuration.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cache"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid request, e.g. the schedule expression is invalid.",
             "content": {
@@ -7574,16 +9669,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Cache settings updated successfully. Returns the updated cache configuration.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Cache"
                 }
               }
             }
@@ -7643,6 +9728,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Cache deleted successfully."
+          },
           "404": {
             "description": "Cache not found for the given cacheId.",
             "content": {
@@ -7652,9 +9740,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "Cache deleted successfully."
           },
           "4XX": {
             "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
@@ -7877,16 +9962,6 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cache not found for the given cacheId.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Execution history retrieved successfully. Returns an empty array if no executions exist for this cache.",
             "content": {
@@ -7896,6 +9971,16 @@
                   "items": {
                     "$ref": "#/components/schemas/CacheExecutionInfo"
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cache not found for the given cacheId.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -7957,16 +10042,6 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cache not found for the given cacheId.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Full refresh triggered successfully.",
             "content": {
@@ -7976,6 +10051,16 @@
                   "additionalProperties": {
                     "type": "object"
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cache not found for the given cacheId.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -8037,16 +10122,6 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cache not found for the given cacheId.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Incremental sync triggered successfully.",
             "content": {
@@ -8056,6 +10131,16 @@
                   "additionalProperties": {
                     "type": "object"
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cache not found for the given cacheId.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -8127,22 +10212,22 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cache not found for the given cacheId.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Cache status retrieved successfully.",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/CacheStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cache not found for the given cacheId.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -8579,7 +10664,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "Comma-separated status filter: PENDING,RUNNING,SUCCEEDED,FAILED,CANCELLED. Examples: `SUCCEEDED,RUNNING` (active or done), `FAILED,CANCELLED` (unsuccessful), `SUCCEEDED` (single status). Omit to return every status.",
+            "description": "Comma-separated status filter: PENDING,RUNNING,SUCCEEDED,FAILED,CANCELLED,EXPIRED. Examples: `SUCCEEDED,RUNNING` (active or done), `FAILED,CANCELLED` (unsuccessful), `SUCCEEDED` (single status). A finished job whose files are gone is EXPIRED, not SUCCEEDED. Omit to return every status.",
             "required": false,
             "schema": {
               "type": "string"
@@ -8731,22 +10816,22 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Export job not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Export job status",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExportJobResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Export job not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -9168,7 +11253,7 @@
         ],
         "summary": "Init Session (Deprecated)",
         "description": "<strong>Deprecated.</strong> Use <code>POST /ui/initSession</code> instead, which supports feature flags, session modes, and additional configuration options.\nWhich keys can call it is the same as for <code>POST /ui/initSession</code>.\n\nInitializes an Embedded Peaka session and returns a session URL. The returned URL can be used to embed the Peaka UI in an iframe.\n",
-        "operationId": "initSession_1",
+        "operationId": "initSession",
         "parameters": [
           {
             "name": "projectId",
@@ -9224,7 +11309,7 @@
                   "Session created successfully": {
                     "description": "Session created successfully",
                     "value": {
-                      "sessionUrl": "https://partner.peaka.studio/api/v1/ui/session?code=2eccdbf31efa110943b470b9023e9a52587c166e4d1c21f23fabbcd7de5b74ab"
+                      "sessionUrl": "https://partner.peaka.studio/api/v1/ui/session?code=<sessionCode>"
                     }
                   }
                 }
@@ -9263,7 +11348,7 @@
         ],
         "summary": "Init Session",
         "description": "Initializes an Embedded Peaka session and returns a session URL that can be used to embed the Peaka UI in an iframe.\n\n#### Which keys can open a session\n- A project API key: one made on the project's API keys page, or a legacy project key. It opens sessions on its own project.\n- A user or service-account API key with <strong>Embedded UI</strong> turned on in its Embedded UI Settings. It opens sessions on any project it reaches and the person or service account behind it can see.\n- A legacy partner API key, on the projects it could open sessions on before.\n\nA key that acts as the organization itself cannot open a session: give a service account a key instead.\n\n#### What the embedded user can do\nThe embedded user acts with the key's permissions on the project, never more, and at most: view the project, its connections, catalogs, tables, queries and caches; run queries and export results; create and edit connections, catalogs (semantic catalogs included), saved and materialized queries and caches. Administering the project, its access and keys, flows and writing data are never available. A <code>CONNECTOR_MODAL_ONLY</code> session needs a key with <code>manage_connections</code> (and <code>manage_catalogs</code> unless <code>catalogCreateEnabled</code> is false). The permissions are checked again while the session lasts, so a key that is disabled or narrowed takes them away within minutes.\n\n[Embedded Peaka](https://docs.peaka.com/embedded-peaka/introduction) allows you to integrate Peaka's data management capabilities \u2014 including connections, catalogs, caching, queries, and a full UI \u2014 directly into your application.\n\nThe returned <code>sessionUrl</code> should be loaded inside an iframe. For security, direct iframe embedding requires enabling \"Embedded UI\" in Developer Settings and registering your domain over HTTPS.\n\n#### Configuration options\n- <code>theme</code> / <code>themeOverride</code>: Customize the look and feel of the embedded UI, including custom CSS theming.\n- <code>featureFlags</code>: Control visibility of UI sections (e.g., enable/disable queries, connectors).\n- <code>sessionMode</code>: Choose between <code>FULL_STUDIO</code> (complete Peaka experience) or <code>CONNECTOR_MODAL_ONLY</code> (streamlined connector setup).\n- <code>connectorType</code>: Pre-select a specific connector type when using connector-only mode.\n- <code>autoCreateCatalog</code>: Automatically create a catalog after a connection is established.\n\nSee also: [Data Management Tool with UI](https://docs.peaka.com/embedded-peaka/data-management-tool-with-ui)\n",
-        "operationId": "initSession",
+        "operationId": "initSession_1",
         "requestBody": {
           "description": "Session Initialization Request",
           "content": {
@@ -9302,7 +11387,7 @@
                   "Session created successfully": {
                     "description": "Session created successfully",
                     "value": {
-                      "sessionUrl": "https://partner.peaka.studio/api/v1/ui/session?code=2eccdbf31efa110943b470b9023e9a52587c166e4d1c21f23fabbcd7de5b74ab"
+                      "sessionUrl": "https://partner.peaka.studio/api/v1/ui/session?code=<sessionCode>"
                     }
                   }
                 }
@@ -9367,15 +11452,15 @@
                   "List of all drivers.": {
                     "description": "List of all drivers.",
                     "value": {
-                      "JDBC": "jdbc:peaka://dbc.peaka.studio:4567/?extraCredentials=peakaKey:gk4aUnCO.IYxkP1NxP67YkVViqYGZd4INpUAr04TE",
-                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/{catalogName}?http_scheme=https&extra_credential=[[\"peakaKey\",\"gk4aUnCO.IYxkP1NxP67YkVViqYGZd4INpUAr04TE\"]]&access_token=true"
+                      "JDBC": "jdbc:peaka://dbc.peaka.studio:4567/?extraCredentials=peakaKey:<apiKey>",
+                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/{catalogName}?http_scheme=https&extra_credential=[[\"peakaKey\",\"<apiKey>\"]]&access_token=true"
                     }
                   },
                   "List of all drivers with CatalogName": {
                     "description": "Drivers such as sql_alchemy supports only one catalog at a time. So specific catalog name must be provided in order to use.",
                     "value": {
-                      "JDBC": "jdbc:peaka://dbc.peaka.studio:4567/?extraCredentials=peakaKey:gk4aUnCO.IYxkP1NxP67YkVViqYGZe3INpUAr04TE",
-                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/sampleCatalog?http_scheme=https&extra_credential=[[\"peakaKey\",\"gk4aUnCO.IYxkP1NxP67YkVViqYGZe3INpUAr04TE\"]]&access_token=true"
+                      "JDBC": "jdbc:peaka://dbc.peaka.studio:4567/?extraCredentials=peakaKey:<apiKey>",
+                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/sampleCatalog?http_scheme=https&extra_credential=[[\"peakaKey\",\"<apiKey>\"]]&access_token=true"
                     }
                   }
                 }
@@ -9427,7 +11512,7 @@
                 "examples": {
                   "JDBC driver": {
                     "description": "JDBC driver",
-                    "value": "{\n    \"JDBC\": \"jdbc:peaka://dbc.peaka.studio:4567/?extraCredentials=peakaKey:gk4aUnCO.IYxkP1NxP67YkVViqYGZe3INpUAr04TE\",\n}\n"
+                    "value": "{\n    \"JDBC\": \"jdbc:peaka://dbc.peaka.studio:4567/?extraCredentials=peakaKey:<apiKey>\",\n}\n"
                   }
                 }
               }
@@ -9491,13 +11576,13 @@
                   "SQL_ALCHEMY driver with Catalog provided": {
                     "description": "Drivers such as sql_alchemy supports only one catalog at a time. So specific catalog name must be provided in order to use.",
                     "value": {
-                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/sampleCatalog?http_scheme=https&extra_credential=[[\"peakaKey\",\"gk4aUnCO.IYxkP1NxP67YkVViqYGZe3INpUAr04TE\"]]&access_token=true"
+                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/sampleCatalog?http_scheme=https&extra_credential=[[\"peakaKey\",\"<apiKey>\"]]&access_token=true"
                     }
                   },
                   "SQL_ALCHEMY driver without Catalog not provided": {
                     "description": "Drivers such as sql_alchemy supports only one catalog at a time. So specific catalog name must be provided in order to use. The user should replace {catalogName} with the catalog desired.",
                     "value": {
-                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/{catalogName}?http_scheme=https&extra_credential=[[\"peakaKey\",\"gk4aUnCO.IYxkP1NxP67YkVViqYGZd4INpUAr04TE\"]]&access_token=true"
+                      "SQL_ALCHEMY": "peaka://dbc.peaka.studio:4567/{catalogName}?http_scheme=https&extra_credential=[[\"peakaKey\",\"<apiKey>\"]]&access_token=true"
                     }
                   }
                 }
@@ -12394,7 +14479,8 @@
                     "nextExecutionStartTime": "2025-01-15T16:00:00Z",
                     "status": "COMPLETED",
                     "lastExecutionStartTime": "2025-01-15T10:00:00Z",
-                    "lastUpdateTime": "2025-01-15T10:05:00Z"
+                    "lastUpdateTime": "2025-01-15T10:05:00Z",
+                    "lastRunId": "6f1c2a7e-3b9d-4f0a-9c1e-2d8b7a5e4f10"
                   }
                 ]
               }
@@ -12457,6 +14543,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Cancel request accepted"
+          },
           "409": {
             "description": "`params.reason` **REFRESH_NOT_STOPPED** (`code` CONFLICT, `params.resource` `query:<id>`): the refresh running now could not be confirmed stopped within 60 seconds, so nothing was changed. Try again in a minute.",
             "content": {
@@ -12466,9 +14555,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "Cancel request accepted"
           },
           "4XX": {
             "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
@@ -12502,7 +14588,7 @@
           "Data -- Materialized Queries"
         ],
         "summary": "Refresh Materialized Query",
-        "description": "Triggers an immediate refresh of a materialized query. If the query has an existing schedule, the scheduled workflow is invoked; otherwise a one-time refresh is started.",
+        "description": "Asks for an immediate manual refresh of a materialized query. `requestId` identifies this request (its admission); `runId` identifies the run it started (its execution) and is the id the query's status, build and audit entries carry.",
         "operationId": "refreshMaterializedQuery",
         "parameters": [
           {
@@ -12527,6 +14613,30 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "The refresh started. `requestId` names this request and `runId` the run it started; the run's status and audit entries carry the same id. `runConfirmed` is true.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "requestId": "6f1c2a9e-4b7d-4f0e-9a51-2d8c3e7b1a40",
+                  "runId": "0f8c2d4e-7a1b-4c3d-9e5f-6a7b8c9d0e1f",
+                  "runConfirmed": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The refresh was accepted but its run could not be confirmed (`runConfirmed` false, `runId` null). It may still run under `requestId`: read the query's status before asking again.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "requestId": "6f1c2a9e-4b7d-4f0e-9a51-2d8c3e7b1a40",
+                  "runId": null,
+                  "runConfirmed": false
+                }
+              }
+            }
+          },
           "409": {
             "description": "The refresh was not started:\n\n- `code` **PUBLICATION_LAPSED** (`params.reason` PUBLICATION_LAPSED): the query runs with its publisher's access (`securityMode` DEFINER) and that publication does not stand now. `params.requires` says why: GOVERNANCE_APPROVAL (the policy requires an approved publication request, and there is none for this SQL, or it was revoked or lapsed), AUTHOR_PERMISSION (the publisher no longer holds publish_definer), NOT_A_MEMBER (the publisher left the Organization), NO_PROJECT_ACCESS (the publisher lost access to the project), SUSPENDED (the publisher's account is suspended), SOURCE_IMPERSONATION (a source is read as each directory user's own account). Publish it again (a new publication request, or a save by one who may), or switch it to `securityMode` INVOKER.\n- `code` **CONFLICT**: a refresh of this query is already running; try again when it ends.",
             "content": {
@@ -12546,9 +14656,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "Refresh request accepted"
           },
           "4XX": {
             "description": "The request failed; `code` says why. See https://docs.peaka.com/errors/overview",
@@ -12626,7 +14733,8 @@
                   "nextExecutionStartTime": "2025-01-15T16:00:00Z",
                   "status": "COMPLETED",
                   "lastExecutionStartTime": "2025-01-15T10:00:00Z",
-                  "lastUpdateTime": "2025-01-15T10:05:00Z"
+                  "lastUpdateTime": "2025-01-15T10:05:00Z",
+                  "lastRunId": "6f1c2a7e-3b9d-4f0a-9c1e-2d8b7a5e4f10"
                 }
               }
             }
@@ -13010,7 +15118,7 @@
         ],
         "summary": "Attribute Value History",
         "description": "Who set or removed which value, newest first; `targetType` USER or GROUP with `targetId` narrows to one.",
-        "operationId": "history_1",
+        "operationId": "history",
         "parameters": [
           {
             "name": "organizationId",
@@ -13450,7 +15558,7 @@
         ],
         "summary": "Replace Member Attribute",
         "description": "The attribute as a whole, as `GET attributes/{key}` shows it; its key never changes.",
-        "operationId": "replace_1",
+        "operationId": "replace",
         "parameters": [
           {
             "name": "organizationId",
@@ -13521,7 +15629,7 @@
         ],
         "summary": "Delete Member Attribute",
         "description": "Refused (409) while a row rule reads it.",
-        "operationId": "delete_1",
+        "operationId": "delete",
         "parameters": [
           {
             "name": "organizationId",
@@ -14789,7 +16897,7 @@
         ],
         "summary": "Approve Change Request",
         "description": "Applies the change: by another administrator than the one who asked, while what it was asked against is unchanged (otherwise it expires, 409). A change that fails to apply leaves the request FAILED.",
-        "operationId": "approve_1",
+        "operationId": "approve",
         "parameters": [
           {
             "name": "organizationId",
@@ -14861,7 +16969,7 @@
         ],
         "summary": "Reject Change Request",
         "description": "Refuses the change; by the one who asked, it is withdrawn.",
-        "operationId": "reject_1",
+        "operationId": "reject",
         "parameters": [
           {
             "name": "organizationId",
@@ -15398,7 +17506,7 @@
           "Governance -- Column tags"
         ],
         "summary": "List Column Tags",
-        "description": "The tags on columns. Naming a whole table (`projectId`, `catalogId`, `schema`, `table`) lists its columns' tags, inherited ones included; otherwise the Organization's column tags, narrowed by `tag` (id or key), `projectId`, `catalogId`, `schema`, `table` and `q` (text in the column's or table's name), paged by the server.",
+        "description": "The tags on columns. Naming a whole table (`projectId`, `catalogId`, `schema`, `table`) lists its columns' tags, inherited ones included; otherwise the Organization's column tags, narrowed by `tag` (id or key), `projectId`, `catalogId`, `schema`, `table` and `q` (text in the column's or table's name), paged by the server. `status` (ACTIVE, LOST or MOVED; repeated or comma-separated) keeps the tags in those states, applied by the server before paging; without it a table lists every tag and the Organization's list every tag but a MOVED one.",
         "operationId": "listColumnTags",
         "parameters": [
           {
@@ -15457,6 +17565,23 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only tags in these states: ACTIVE, LOST or MOVED (repeated or comma-separated)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ACTIVE",
+                  "LOST",
+                  "MOVED"
+                ]
+              }
             }
           },
           {
@@ -15924,7 +18049,7 @@
         ],
         "summary": "List Declassifications",
         "description": "The Organization's declassifications, active ones unless `active=false`; of one project, or one product (`objectKind`, `objectId`).A declassification: `id`, `projectId`, `objectKind` and `objectId` (the product), `column`, `tagId`, `reason`, `scope`, `expiresAt`, `status` (ACTIVE; DROPPED when the product's SQL changed; EXPIRED; REVOKED), `approvedBy`, `approvedAt` and `sources` (the source columns it is lifted for: `{projectId, catalogId, schema, table, column, sqlName}`; none: every path).",
-        "operationId": "list_2",
+        "operationId": "list",
         "parameters": [
           {
             "name": "organizationId",
@@ -16026,7 +18151,7 @@
         ],
         "summary": "Declassify",
         "description": "Lifts an inherited tag from a product's column. 201 with the declassification; 202 with the change request when it waits for a second administrator.A declassification: `id`, `projectId`, `objectKind` and `objectId` (the product), `column`, `tagId`, `reason`, `scope`, `expiresAt`, `status` (ACTIVE; DROPPED when the product's SQL changed; EXPIRED; REVOKED), `approvedBy`, `approvedAt` and `sources` (the source columns it is lifted for: `{projectId, catalogId, schema, table, column, sqlName}`; none: every path).",
-        "operationId": "create_1",
+        "operationId": "create",
         "parameters": [
           {
             "name": "organizationId",
@@ -16494,7 +18619,7 @@
         ],
         "summary": "Create Masking Policy",
         "description": "What readers see of the columns carrying a tag. Every exception naming the reader (as a person, through a group, or by a role) applies and the most restrictive wins (Deny, then a mask, then Unmasked); a reader no exception names gets `defaultMaskId` (absent: the Organization's default); the order of exceptions does not matter. `scopeTagId` narrows an exception to columns tagged with that tag or one below it (the policy's tag or a tag below it). `tagId` and `scopeTagId` take a tag's id or key; a mask is a mask's id or a predefined mask's key; a group is named by id or name, a user by id or email, a role by id. A change that would show some reader more waits for a second administrator when the policy says so (`classificationChangeRequires` TWO_ADMINS): the answer is then 202 with the change request and its Location.",
-        "operationId": "create",
+        "operationId": "create_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -16568,7 +18693,7 @@
         ],
         "summary": "Read Masking Policy",
         "description": "The policy with an ETag: send it back as If-Match on a change to make it only if nobody changed the policy since.",
-        "operationId": "get_1",
+        "operationId": "get",
         "parameters": [
           {
             "name": "organizationId",
@@ -16629,7 +18754,7 @@
         ],
         "summary": "Replace Masking Policy",
         "description": "The policy as a whole: what the body leaves out is removed (exceptions included; no `defaultMaskId` follows the Organization's default). With `version` or If-Match, only if nobody changed it since (412 otherwise).Every exception naming the reader (as a person, through a group, or by a role) applies and the most restrictive wins (Deny, then a mask, then Unmasked); a reader no exception names gets `defaultMaskId` (absent: the Organization's default); the order of exceptions does not matter. `scopeTagId` narrows an exception to columns tagged with that tag or one below it (the policy's tag or a tag below it). A change that would show some reader more waits for a second administrator when the policy says so (`classificationChangeRequires` TWO_ADMINS): the answer is then 202 with the change request and its Location.",
-        "operationId": "replace",
+        "operationId": "replace_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -16709,7 +18834,7 @@
         ],
         "summary": "Delete Masking Policy",
         "description": "With If-Match, only if nobody changed it since. A change that would show some reader more waits for a second administrator when the policy says so (`classificationChangeRequires` TWO_ADMINS): the answer is then 202 with the change request and its Location.",
-        "operationId": "delete",
+        "operationId": "delete_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -16809,12 +18934,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/MaskingPolicyInput"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MaskingPolicyInput"
               }
@@ -17160,12 +19285,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/MaskInput"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MaskInput"
               }
@@ -17400,7 +19525,7 @@
         ],
         "summary": "Policy History",
         "description": "Every change of the policy, newest first: `{id, actor, fromVersion, toVersion, fromTemplate, toTemplate, changes: {field: {from, to}}, direction (LOOSER, STRICTER, MIXED), reason, createdAt, proposedBy}`.",
-        "operationId": "history",
+        "operationId": "history_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -18960,12 +21085,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/RowRuleInput"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RowRuleInput"
               }
@@ -19263,8 +21388,8 @@
           "Governance -- Suggestions"
         ],
         "summary": "List Suggestions",
-        "description": "Suggested column tags, newest first (`order=project`: by project, table and column). `status` PENDING (the default), APPROVED, REJECTED, WITHDRAWN or ALL; narrowed by `projectId`, `tag` (id or key), `sourceId` (a classification source) and `q` (text in the table's or column's name). Paged by the server: at most 200 a page.",
-        "operationId": "list",
+        "description": "Suggested column tags, newest first (`order=project`: by project, table and column). `status` PENDING (the default), APPROVED, REJECTED, WITHDRAWN or ALL; narrowed by `projectId`, `tag` (id or key), `sourceId` (a classification source), `q` (text in the table's or column's name) and `proposedBy=me` (the caller's own suggestions, open to a member who does not administer governance). Paged by the server: at most 200 a page.",
+        "operationId": "list_2",
         "parameters": [
           {
             "name": "organizationId",
@@ -19313,6 +21438,18 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "proposedBy",
+            "in": "query",
+            "description": "me: only the caller's own suggestions; Studio decides who may list what",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "me"
+              ]
             }
           },
           {
@@ -19579,7 +21716,7 @@
         ],
         "summary": "Read Suggestion",
         "description": "One suggestion, whatever its status: to a governance administrator, or to the one who suggested it (what a 202's Location names).",
-        "operationId": "get",
+        "operationId": "get_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -19642,7 +21779,7 @@
         ],
         "summary": "Approve Suggestion",
         "description": "Puts the tag on the column. Approving a tag that would show some reader more waits for a second administrator when the policy says so: the answer is then 202 with the change request.",
-        "operationId": "approve",
+        "operationId": "approve_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -19777,7 +21914,7 @@
         ],
         "summary": "Reject Suggestion",
         "description": "The tag is not put on, and the same suggestion does not come back.",
-        "operationId": "reject",
+        "operationId": "reject_1",
         "parameters": [
           {
             "name": "organizationId",
@@ -20259,12 +22396,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/TagInput"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TagInput"
               }
@@ -20602,12 +22739,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/GroupInput"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GroupInput"
               }
@@ -21351,12 +23488,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/GrantChange"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GrantChange"
               }
@@ -21687,12 +23824,12 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": {
                 "$ref": "#/components/schemas/GrantChange"
               }
             },
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GrantChange"
               }
@@ -21862,7 +23999,8 @@
         "description": "A group's name in SQL: what `current_user_groups()` holds and a row rule compares against."
       },
       "JsonNode": {
-        "type": "object"
+        "type": "object",
+        "description": "Whether a rollup answered the question: `used` names it (null when computed from the sources), and `candidates` says why each rollup of the explore did or did not fit. Absent when the explore has no rollups."
       },
       "TagInput": {
         "required": [
@@ -22448,6 +24586,12 @@
             "description": "Create only. The `params.draftId` of the 409 MEMBERSHIP_DISCLOSURE an earlier attempt of this same create answered: once the disclosure is accepted (POST /organizations/{organizationId}/governance/membership-acceptances with `objectId` `draft:<draftId>`), send the same create again with it. Not stored.",
             "nullable": true,
             "example": "6f1c2a7e-0b8d-4d3e-9a51-2c7f0e4b9d11"
+          },
+          "mqStorageCatalogId": {
+            "type": "string",
+            "description": "Where a MATERIALIZED query's data is kept: the catalog id of one of the project's External Storages, or null for Peaka's own storage. Left out, a create uses Peaka's storage and an update keeps the storage the query has. Changing it moves the query's data, which is built again there.",
+            "nullable": true,
+            "example": "1267100253346071432"
           }
         }
       },
@@ -22512,6 +24656,12 @@
               "INVOKER",
               "DEFINER"
             ]
+          },
+          "mqStorageCatalogId": {
+            "type": "string",
+            "description": "The External Storage keeping a MATERIALIZED query's data: its catalog id, or null for Peaka's own storage.",
+            "nullable": true,
+            "example": "1267100253346071432"
           }
         },
         "description": "A saved query belonging to a project."
@@ -22689,6 +24839,12 @@
           "connectionCallback": {
             "type": "string",
             "description": "The url to redirect to after an oauth connection is established."
+          },
+          "requireCompletion": {
+            "type": "boolean",
+            "description": "For a connection that signs in at a provider: with `true` the provider's answer does not make the connection\nby itself. The browser is sent to `connectionCallback` with `connectionId`, `status=pending` and a one-time\n`completion` code. Check there that the person signed in to your application is the one who started this\n`connectionId`, then send the code to `POST /connections/{projectId}/oauth2/complete` from your server.\nWithout this check a user of yours could pass the sign-in page on to somebody else and connect that\nperson's account to their own project. The whole sign-in, the completion included, has three minutes.\nNeeds `connectionCallback`. Has no effect with an OAuth client of your own whose redirect goes to your\nserver: there `POST /connections/{projectId}/oauth2` ends the sign-in, and the same check belongs before it.\n",
+            "example": false,
+            "default": false
           }
         }
       },
@@ -22805,6 +24961,13 @@
             "type": "string",
             "description": "The expiration date and time of the API key in ISO-8601 format (e.g., \"2025-12-31T23:59:59Z\").\n If not provided, the API key will not have an expiration date.\n The time should be in the ISO-8601 standard.",
             "format": "date-time"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "The project permissions the key carries, e.g. [\"view_project\", \"fetch_tables\", \"execute_query\"]. Optional.\n Omitted, a key made with a partner key carries every project permission its creator holds, and a key made\n through an app's OAuth token carries the read-only set the app was granted. Sent, every entry must be one the\n caller may hand out, else the request is refused with PERMISSION_REQUIRED naming the first that is not.",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -24046,6 +26209,372 @@
           }
         }
       },
+      "Pivot": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The dimension to spread",
+            "example": "patients.gender"
+          },
+          "values": {
+            "type": "array",
+            "description": "The values to make a column for, when the field does not declare them",
+            "example": [
+              "female",
+              "male"
+            ],
+            "items": {
+              "type": "string",
+              "description": "The values to make a column for, when the field does not declare them",
+              "example": "[\"female\",\"male\"]"
+            }
+          }
+        },
+        "description": "One dimension spread across columns instead of down the rows"
+      },
+      "SemanticQueryRequest": {
+        "required": [
+          "explore",
+          "model"
+        ],
+        "type": "object",
+        "properties": {
+          "catalogId": {
+            "type": "string",
+            "description": "ID of the semantic catalog. Give this or `catalog`.",
+            "example": "1302097893712200028"
+          },
+          "catalog": {
+            "type": "string",
+            "description": "SQL name of the semantic catalog, when catalogId is not given.",
+            "example": "test"
+          },
+          "model": {
+            "type": "string",
+            "description": "Model name (a schema of the semantic catalog)",
+            "example": "healthcare"
+          },
+          "explore": {
+            "type": "string",
+            "description": "Explore name (a table of the model)",
+            "example": "encounters"
+          },
+          "metrics": {
+            "type": "array",
+            "description": "Metrics to answer with, by name",
+            "example": [
+              "encounter_count"
+            ],
+            "items": {
+              "type": "string",
+              "description": "Metrics to answer with, by name",
+              "example": "[\"encounter_count\"]"
+            }
+          },
+          "dimensions": {
+            "type": "array",
+            "description": "Dimensions to break down by: `dataset.field`, `dataset.field__grain`, or `{\"field\": \"dataset.field\", \"grain\": \"month\"}`. Grains are those the explore lists for the field.",
+            "example": [
+              "patients.gender",
+              {
+                "field": "encounters.start",
+                "grain": "month"
+              }
+            ],
+            "items": {
+              "type": "object",
+              "description": "Dimensions to break down by: `dataset.field`, `dataset.field__grain`, or `{\"field\": \"dataset.field\", \"grain\": \"month\"}`. Grains are those the explore lists for the field.",
+              "example": [
+                "patients.gender",
+                {
+                  "field": "encounters.start",
+                  "grain": "month"
+                }
+              ]
+            }
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Conditions on the rows, applied before aggregation. Field to value (equals), to a list (in), or to `{\"op\": ..., \"value\": ...}` with op one of eq, ne, gt, gte, lt, lte, in, not_in, between, not_between, contains, starts_with, ends_with, is_null, is_not_null. `{\"or\": [...]}`, `{\"and\": [...]}` and `{\"not\": {...}}` combine them. Dates may be relative: @today, @today-30d, @som-1M.",
+            "example": {
+              "encounters.start": {
+                "op": "gte",
+                "value": "@today-365d"
+              }
+            }
+          },
+          "segments": {
+            "type": "array",
+            "description": "Named filters the model defines (`dataset.segment`, listed under `segments` by describe), each keeping the rows it is true for. The same as `filters: {\"<segment>\": true}`; a filter on the same segment wins.",
+            "example": [
+              "encounters.inpatient"
+            ],
+            "items": {
+              "type": "string",
+              "description": "Named filters the model defines (`dataset.segment`, listed under `segments` by describe), each keeping the rows it is true for. The same as `filters: {\"<segment>\": true}`; a filter on the same segment wins.",
+              "example": "[\"encounters.inpatient\"]"
+            }
+          },
+          "having": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Conditions on the totals, by metric name, in the shape of filters; applied after aggregation.",
+            "example": {
+              "encounter_count": {
+                "op": "gte",
+                "value": 10
+              }
+            }
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Values for the model's declared parameters",
+            "example": {}
+          },
+          "sort": {
+            "type": "array",
+            "description": "Order of the answer: each a requested dimension (as spelled with its grain) or metric",
+            "items": {
+              "$ref": "#/components/schemas/Sort"
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Rows to answer with, 1 to 100000 (default 1000). Applied after the sort.",
+            "format": "int64",
+            "example": 100
+          },
+          "totals": {
+            "type": "string",
+            "description": "Subtotal rows: none (default), rollup or grand. Adds an `_is_total` column.",
+            "example": "none"
+          },
+          "pivot": {
+            "$ref": "#/components/schemas/Pivot"
+          }
+        },
+        "description": "A question to one explore of a semantic model"
+      },
+      "Sort": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "A requested dimension or metric",
+            "example": "encounter_count"
+          },
+          "direction": {
+            "type": "string",
+            "description": "asc (default) or desc",
+            "example": "desc"
+          }
+        },
+        "description": "Order of the answer: each a requested dimension (as spelled with its grain) or metric"
+      },
+      "MaskedColumn": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          }
+        },
+        "description": "Columns of the tables read that are masked for the caller: a NULL or masked value there is hidden, not empty"
+      },
+      "PageColumn": {
+        "type": "object",
+        "properties": {
+          "columnName": {
+            "type": "string",
+            "description": "Name of the column",
+            "example": "id"
+          },
+          "dataType": {
+            "type": "string",
+            "description": "Trino type of the column",
+            "example": "bigint"
+          }
+        },
+        "description": "A column of the result"
+      },
+      "QueryGovernance": {
+        "type": "object",
+        "properties": {
+          "rowsLimited": {
+            "type": "array",
+            "description": "Tables (catalog.schema.table) whose rows an access rule limited for the caller: counts and totals cover only the rows the caller may see",
+            "example": [
+              "oracle.telco.subscriber_kpi_monthly"
+            ],
+            "items": {
+              "type": "string",
+              "description": "Tables (catalog.schema.table) whose rows an access rule limited for the caller: counts and totals cover only the rows the caller may see",
+              "example": "[\"oracle.telco.subscriber_kpi_monthly\"]"
+            }
+          },
+          "masked": {
+            "type": "array",
+            "description": "Columns of the tables read that are masked for the caller: a NULL or masked value there is hidden, not empty",
+            "items": {
+              "$ref": "#/components/schemas/MaskedColumn"
+            }
+          },
+          "unavailable": {
+            "type": "boolean",
+            "description": "True when whether a rule applied could not be read; the answer may then be limited"
+          },
+          "note": {
+            "type": "string",
+            "description": "The same in words, for a reader to pass on",
+            "example": "An access rule limits the rows you may read from oracle.telco.subscriber_kpi_monthly: this result covers only those rows, so its counts and totals are not those of the whole data."
+          }
+        },
+        "description": "What access rules did to this answer for the caller: tables whose rows were limited and columns that read masked. Never the rule or a value."
+      },
+      "QueryPage": {
+        "type": "object",
+        "properties": {
+          "queryId": {
+            "type": "string",
+            "description": "Id of the run",
+            "example": "20261201_093012_00042_x7k2p"
+          },
+          "state": {
+            "type": "string",
+            "description": "State of the run: QUEUED, RUNNING or FINISHED",
+            "example": "RUNNING"
+          },
+          "columns": {
+            "type": "array",
+            "description": "Columns of the result; absent until the run knows them",
+            "items": {
+              "$ref": "#/components/schemas/PageColumn"
+            }
+          },
+          "data": {
+            "type": "array",
+            "description": "Rows of this page, shaped by format as in Execute Query",
+            "items": {
+              "type": "object",
+              "description": "Rows of this page, shaped by format as in Execute Query"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "description": "SaaS tables the statement reads and how (live, ready, preparing, unknown); first page only",
+            "items": {
+              "$ref": "#/components/schemas/ReadTable"
+            }
+          },
+          "nextUri": {
+            "type": "string",
+            "description": "URL of the next page; absent on the last page",
+            "example": "https://partner.peaka.studio/api/v1/data/projects/mtKDhe1U/queries/executeAsync/20261201_093012_00042_x7k2p?page=eyJwIjoi..."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True on the last page of the answer; false while nextUri leads to more rows or the run is still going",
+            "example": false
+          },
+          "note": {
+            "type": "string",
+            "description": "Present while complete is false, or when an access rule limited or masked the answer: says what the reader must not miss",
+            "example": "The query is still running and has no rows ready yet; this is not an empty result. GET nextUri to continue; the answer is complete only on a page with complete=true and no nextUri."
+          },
+          "governance": {
+            "$ref": "#/components/schemas/QueryGovernance"
+          }
+        },
+        "description": "A page of an asynchronous query run"
+      },
+      "ReadTable": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          },
+          "cache": {
+            "type": "string"
+          }
+        },
+        "description": "SaaS tables the statement reads and how (live, ready, preparing, unknown); first page only"
+      },
+      "SemanticQueryPage": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "description": "The SQL statement the question was asked as: the question itself, not the SQL the model generates. It can be run as it is, or changed, with Execute Query."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The explore, as catalog.model.explore",
+            "example": "test.healthcare.encounters"
+          },
+          "queryId": {
+            "type": "string",
+            "description": "Id of the run",
+            "example": "20261201_093012_00042_x7k2p"
+          },
+          "state": {
+            "type": "string",
+            "description": "State of the run: QUEUED, RUNNING or FINISHED",
+            "example": "RUNNING"
+          },
+          "columns": {
+            "type": "array",
+            "description": "Columns of the result; absent until the run knows them",
+            "items": {
+              "$ref": "#/components/schemas/PageColumn"
+            }
+          },
+          "data": {
+            "type": "array",
+            "description": "Rows of this page, shaped by format as in Execute Query",
+            "items": {
+              "type": "object",
+              "description": "Rows of this page, shaped by format as in Execute Query"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "description": "SaaS tables the statement reads and how (live, ready, preparing, unknown); first page only",
+            "items": {
+              "$ref": "#/components/schemas/ReadTable"
+            }
+          },
+          "nextUri": {
+            "type": "string",
+            "description": "URL of the next page; absent on the last page",
+            "example": "https://partner.peaka.studio/api/v1/data/projects/mtKDhe1U/queries/executeAsync/20261201_093012_00042_x7k2p?page=eyJwIjoi..."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True on the last page of the answer; false while nextUri leads to more rows or the run is still going",
+            "example": false
+          },
+          "note": {
+            "type": "string",
+            "description": "Present while complete is false, or when an access rule limited or masked the answer: says what the reader must not miss",
+            "example": "The query is still running and has no rows ready yet; this is not an empty result. GET nextUri to continue; the answer is complete only on a page with complete=true and no nextUri."
+          },
+          "governance": {
+            "$ref": "#/components/schemas/QueryGovernance"
+          },
+          "rollup": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "description": "The first page of a semantic question's run, with the statement it was asked as."
+      },
       "SemanticCatalogRequest": {
         "required": [
           "name"
@@ -24271,7 +26800,14 @@
           },
           "nullValue": {
             "type": "string",
-            "description": "Representation of NULL values"
+            "description": "Representation of NULL values",
+            "default": ""
+          },
+          "bom": {
+            "type": "boolean",
+            "description": "Whether to start the file with the UTF-8 byte order mark, so that Excel reads it as UTF-8",
+            "example": false,
+            "default": false
           }
         },
         "description": "CSV formatting options (ignored for JSONL exports)"
@@ -24357,50 +26893,60 @@
       },
       "QueryExecuteRequest": {
         "type": "object",
-        "properties": {
-          "columns": {
-            "type": "array",
-            "description": "Columns to select. If omitted, all columns (<code>*</code>) are returned.",
-            "items": {
-              "type": "string"
-            }
+        "description": "Executes a query using the query builder. The <code>from</code> field is required.\n\n <p>Minimal example:\n <pre>\n {\n     \"from\": [\n         {\n             \"catalogName\": \"peaka\",\n             \"schemaName\": \"query\",\n             \"tableName\": \"samplequery\"\n         }\n     ]\n }\n </pre>\n\n <p>With columns, filters, limit, offset, and orderBy:\n <pre>\n {\n     \"columns\": [\"amount\"],\n     \"from\": [\n         {\n             \"catalogName\": \"wilderman_green\",\n             \"schemaName\": \"payment\",\n             \"tableName\": \"charges\"\n         }\n     ],\n     \"filters\": {\n         \"and\": [\n             [\n                 { \"column\": { \"catalogName\": \"wilderman_green\", \"schemaName\": \"payment\", \"tableName\": \"charges\", \"columnName\": \"amount\" } },\n                 \">\",\n                 [150]\n             ]\n         ]\n     },\n     \"limit\": 50,\n     \"offset\": 0,\n     \"orderBy\": [\"amount DESC\"]\n }\n </pre>",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/QueryExecuteRequestBase"
           },
-          "from": {
-            "type": "array",
-            "description": "Tables to query from. At least one entry is required.",
-            "items": {
-              "$ref": "#/components/schemas/TableForQuery"
-            }
-          },
-          "limit": {
-            "type": "integer",
-            "description": "Maximum number of rows to return.",
-            "format": "int64"
-          },
-          "offset": {
-            "type": "integer",
-            "description": "Number of rows to skip before returning results.",
-            "format": "int64"
-          },
-          "orderBy": {
-            "type": "array",
-            "description": "Ordering specifications. Each entry is a column name optionally followed by <code>ASC</code> or <code>DESC</code>.\n Example: <code>[&quot;amount DESC&quot;, &quot;created_at ASC&quot;]</code>.",
-            "items": {
-              "type": "string"
-            }
-          },
-          "filters": {
+          {
             "type": "object",
-            "additionalProperties": true,
-            "description": "Filter conditions. Supports <code>and</code>/<code>or</code> logic with column comparisons."
-          },
-          "timeout": {
-            "type": "integer",
-            "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
-            "format": "int32"
+            "properties": {
+              "columns": {
+                "type": "array",
+                "description": "Columns to select. If omitted, all columns (<code>*</code>) are returned.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "from": {
+                "type": "array",
+                "description": "Tables to query from. At least one entry is required.",
+                "items": {
+                  "$ref": "#/components/schemas/TableForQuery"
+                }
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Maximum number of rows to return.",
+                "format": "int64"
+              },
+              "offset": {
+                "type": "integer",
+                "description": "Number of rows to skip before returning results.",
+                "format": "int64"
+              },
+              "orderBy": {
+                "type": "array",
+                "description": "Ordering specifications. Each entry is a column name optionally followed by <code>ASC</code> or <code>DESC</code>.\n Example: <code>[&quot;amount DESC&quot;, &quot;created_at ASC&quot;]</code>.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "filters": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object"
+                },
+                "description": "Filter conditions. Supports <code>and</code>/<code>or</code> logic with column comparisons."
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
+                "format": "int32"
+              }
+            }
           }
-        },
-        "description": "Executes a query using the query builder. The <code>from</code> field is required.\n\n <p>Minimal example:\n <pre>\n {\n     \"from\": [\n         {\n             \"catalogName\": \"peaka\",\n             \"schemaName\": \"query\",\n             \"tableName\": \"samplequery\"\n         }\n     ]\n }\n </pre>\n\n <p>With columns, filters, limit, offset, and orderBy:\n <pre>\n {\n     \"columns\": [\"amount\"],\n     \"from\": [\n         {\n             \"catalogName\": \"wilderman_green\",\n             \"schemaName\": \"payment\",\n             \"tableName\": \"charges\"\n         }\n     ],\n     \"filters\": {\n         \"and\": [\n             [\n                 { \"column\": { \"catalogName\": \"wilderman_green\", \"schemaName\": \"payment\", \"tableName\": \"charges\", \"columnName\": \"amount\" } },\n                 \">\",\n                 [150]\n             ]\n         ]\n     },\n     \"limit\": 50,\n     \"offset\": 0,\n     \"orderBy\": [\"amount DESC\"]\n }\n </pre>"
+        ]
       },
       "TableForQuery": {
         "type": "object",
@@ -24421,55 +26967,82 @@
       },
       "QueryExecuteRequestId": {
         "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "The ID of the query to execute."
+        "description": "Executes a query by its ID.\n\n <pre>\n {\n     \"id\": \"709922802836177297\"\n\n }\n </pre>",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/QueryExecuteRequestBase"
           },
-          "timeout": {
-            "type": "integer",
-            "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
-            "format": "int32"
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the query to execute."
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
+                "format": "int32"
+              }
+            }
           }
-        },
-        "description": "Executes a query by its ID.\n\n <pre>\n {\n     \"id\": \"709922802836177297\"\n\n }\n </pre>"
+        ]
       },
       "QueryExecuteRequestName": {
         "type": "object",
-        "properties": {
-          "qualifiedName": {
-            "type": "string",
-            "description": "Fully qualified name of the query, e.g.\n <code>peaka.query.samplequery</code> or\n <code>peaka.mtquery.samplequery</code> or\n <code>stripe.payment.charges</code>"
+        "description": "Executes a query by its fully qualified name in the format <code>&lt;catalogName&gt;.&lt;schemaName&gt;.&lt;tableName&gt;</code>.\n\n <pre>\n {\"qualifiedName\": \"peaka.query.samplequery\"}\n </pre>",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/QueryExecuteRequestBase"
           },
-          "timeout": {
-            "type": "integer",
-            "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
-            "format": "int32"
+          {
+            "type": "object",
+            "properties": {
+              "qualifiedName": {
+                "type": "string",
+                "description": "Fully qualified name of the query, e.g.\n <code>peaka.query.samplequery</code> or\n <code>peaka.mtquery.samplequery</code> or\n <code>stripe.payment.charges</code>"
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
+                "format": "int32"
+              }
+            }
           }
-        },
-        "description": "Executes a query by its fully qualified name in the format <code>&lt;catalogName&gt;.&lt;schemaName&gt;.&lt;tableName&gt;</code>.\n\n <pre>\n {\"qualifiedName\": \"peaka.query.samplequery\"}\n </pre>"
+        ]
       },
       "QueryExecuteRequestStatement": {
         "type": "object",
-        "properties": {
-          "statement": {
-            "type": "string",
-            "description": "The SQL statement to execute."
+        "description": "Executes a raw SQL statement directly via the queries/execute endpoint.\n\n <pre>\n {\n     \"statement\": \"SELECT * FROM \\\"peaka\\\".\\\"query\\\".\\\"samplequery\\\"\",\n     \"bindings\": [\"arg1\", 2]\n }\n </pre>",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/QueryExecuteRequestBase"
           },
-          "bindings": {
-            "type": "array",
-            "description": "Optional values for the statement's <code>?</code> placeholders, in order. Each is typed by its JSON type:\n a string is a varchar, a whole number a bigint, a decimal a DECIMAL, <code>true</code>/<code>false</code> a boolean,\n <code>null</code> a NULL. For example <code>&quot;statement&quot;: &quot;SELECT 1 + ?&quot;, &quot;bindings&quot;: [4]</code> returns 5, and\n <code>[&quot;usd&quot;]</code> binds a string. For other types, cast in the statement, e.g. <code>CAST(? AS date)</code> with\n <code>[&quot;2026-09-30&quot;]</code>.",
-            "items": {
-              "type": "object"
+          {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "type": "string",
+                "description": "The SQL statement to execute."
+              },
+              "bindings": {
+                "type": "array",
+                "description": "Optional values for the statement's <code>?</code> placeholders, in order. Each is typed by its JSON type:\n a string is a varchar, a whole number a bigint, a decimal a DECIMAL, <code>true</code>/<code>false</code> a boolean,\n <code>null</code> a NULL. For example <code>&quot;statement&quot;: &quot;SELECT 1 + ?&quot;, &quot;bindings&quot;: [4]</code> returns 5, and\n <code>[&quot;usd&quot;]</code> binds a string. For other types, cast in the statement, e.g. <code>CAST(? AS date)</code> with\n <code>[&quot;2026-09-30&quot;]</code>.",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "timeout": {
+                "type": "integer",
+                "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
+                "format": "int32"
+              }
             }
-          },
-          "timeout": {
-            "type": "integer",
-            "description": "Query timeout in seconds. A query that runs longer is stopped and the request fails with error code 102.\n Omitted or 0: no limit. Negative values are rejected.",
-            "format": "int32"
           }
-        },
-        "description": "Executes a raw SQL statement directly via the queries/execute endpoint.\n\n <pre>\n {\n     \"statement\": \"SELECT * FROM \\\"peaka\\\".\\\"query\\\".\\\"samplequery\\\"\",\n     \"bindArgs\": [\"arg1\", \"arg2\"]\n }\n </pre>"
+        ]
+      },
+      "QueryExecuteRequestBase": {
+        "type": "object"
       },
       "CatalogRequest": {
         "required": [
@@ -24613,6 +27186,18 @@
             "type": "string",
             "description": "Query parameters received from the Oauth2 redirection. Pass all query parameters as a single string.\n\n Example: \"https://yourdomain.com/oauth2/mycallback?code=1234&state=xyz&param1=value1&param2=value2\"\n\n \"queryParameters\": \"code=1234&state=xyz&param1=value1&param2=value2\"",
             "example": "code=1234&state=xyz"
+          }
+        }
+      },
+      "Oauth2Completion": {
+        "required": [
+          "completion"
+        ],
+        "type": "object",
+        "properties": {
+          "completion": {
+            "type": "string",
+            "description": "The completion parameter connectionCallback was opened with."
           }
         }
       },
@@ -25082,7 +27667,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "What changed. New kinds may be added; a client keeps one it does not know. Kinds today: TAG_APPLIED, TAG_REMOVED, TAG_INHERITED, TAG_INHERITANCE_ENDED, DECLASSIFIED, DECLASSIFICATION_REVOKED, DECLASSIFICATION_EXPIRED, DECLASSIFICATION_DROPPED, TAG_CREATED, TAG_UPDATED, TAG_DELETED, CUSTOM_MASK_CREATED, CUSTOM_MASK_UPDATED, CUSTOM_MASK_DELETED, ROW_RULE_CREATED, ROW_RULE_UPDATED, ROW_RULE_DELETED, MASKING_POLICY_CREATED, MASKING_POLICY_UPDATED, MASKING_POLICY_DELETED, PUBLISHER_ACCESS_REQUESTED, PUBLISHER_ACCESS_APPROVED, PUBLISHER_ACCESS_REJECTED, PUBLISHER_ACCESS_REVOKED, PUBLISHER_ACCESS_LAPSED, MEMBER_SUSPENDED, MEMBER_REACTIVATED, CHANGE_REQUESTED, CHANGE_APPROVED, CHANGE_REJECTED, CHANGE_WITHDRAWN, CHANGE_EXPIRED, ACCESS_REVIEW_STARTED, ACCESS_REVIEW_KEPT, ACCESS_REVIEW_REMOVED, ACCESS_REVIEW_EXPECTED, ACCESS_REVIEW_UNEXPECTED, ACCESS_REVIEW_CLOSED, CLASSIFICATION_SOURCE_ADDED, CLASSIFICATION_SOURCE_UPDATED, CLASSIFICATION_SOURCE_REMOVED, CLASSIFICATION_MAPPING_CHANGED, TAG_SUGGESTION_APPROVED, TAG_SUGGESTION_REJECTED, TAG_SUGGESTION_WITHDRAWN, TAGGED_COLUMN_LOST, TAGGED_COLUMN_RECREATED, TAG_MOVE_SUGGESTED, TAG_MOVE_APPROVED, TAG_MOVE_REJECTED, COLUMN_REPORT_STALE, GOVERNANCE_SETTINGS_CHANGED, MEMBERSHIP_DISCLOSURE_ACCEPTED, MQ_REFRESH_REQUESTED, GROUP_MEMBER_ADDED, GROUP_MEMBER_REMOVED.",
+            "description": "What changed. New kinds may be added; a client keeps one it does not know. Kinds today: TAG_APPLIED, TAG_REMOVED, TAG_INHERITED, TAG_INHERITANCE_ENDED, DECLASSIFIED, DECLASSIFICATION_REVOKED, DECLASSIFICATION_EXPIRED, DECLASSIFICATION_DROPPED, TAG_CREATED, TAG_UPDATED, TAG_DELETED, CUSTOM_MASK_CREATED, CUSTOM_MASK_UPDATED, CUSTOM_MASK_DELETED, ROW_RULE_CREATED, ROW_RULE_UPDATED, ROW_RULE_DELETED, MASKING_POLICY_CREATED, MASKING_POLICY_UPDATED, MASKING_POLICY_DELETED, PUBLISHER_ACCESS_REQUESTED, PUBLISHER_ACCESS_APPROVED, PUBLISHER_ACCESS_REJECTED, PUBLISHER_ACCESS_REVOKED, PUBLISHER_ACCESS_LAPSED, MEMBER_SUSPENDED, MEMBER_REACTIVATED, CHANGE_REQUESTED, CHANGE_APPROVED, CHANGE_REJECTED, CHANGE_WITHDRAWN, CHANGE_EXPIRED, ACCESS_REVIEW_STARTED, ACCESS_REVIEW_KEPT, ACCESS_REVIEW_REMOVED, ACCESS_REVIEW_EXPECTED, ACCESS_REVIEW_UNEXPECTED, ACCESS_REVIEW_CLOSED, CLASSIFICATION_SOURCE_ADDED, CLASSIFICATION_SOURCE_UPDATED, CLASSIFICATION_SOURCE_REMOVED, CLASSIFICATION_MAPPING_CHANGED, TAG_SUGGESTION_APPROVED, TAG_SUGGESTION_REJECTED, TAG_SUGGESTION_WITHDRAWN, TAGGED_COLUMN_LOST, TAGGED_COLUMN_RECREATED, TAG_MOVE_SUGGESTED, TAG_MOVE_APPROVED, TAG_MOVE_REJECTED, COLUMN_REPORT_STALE, GOVERNANCE_SETTINGS_CHANGED, MEMBERSHIP_DISCLOSURE_ACCEPTED, MQ_REFRESH_REQUESTED, MQ_REFRESH_REFUSED, GROUP_MEMBER_ADDED, GROUP_MEMBER_REMOVED, CATALOG_SHARED, CATALOG_UNSHARED.",
             "example": "MQ_REFRESH_REQUESTED"
           },
           "subject": {
@@ -25308,9 +27893,25 @@
           },
           "readsLive": {
             "type": "boolean",
-            "description": "True when the query is read live, as its definition, not from what was stored: a table it reads has a row rule, and stored rows were computed for no reader. Refreshes go on; reads do not use them until the rule is gone. Absent from a data-rest that does not say.",
+            "description": "True when the query is read live, as its definition, not from what was stored: a table it reads has a row rule, or whether one does could not be checked (readsLiveReason says which), and stored rows were computed for no reader. Refreshes are refused meanwhile; reads go to the sources until the rule is gone. Absent from a data-rest that does not say.",
             "nullable": true,
             "example": false
+          },
+          "readsLiveReason": {
+            "type": "string",
+            "description": "Why the query is read live: ROW_RULE when a table it reads has a row rule, GOVERNANCE_UNAVAILABLE when whether one does could not be checked. Absent when it is not read live.",
+            "nullable": true,
+            "example": "ROW_RULE",
+            "enum": [
+              "ROW_RULE",
+              "GOVERNANCE_UNAVAILABLE"
+            ]
+          },
+          "lastRunId": {
+            "type": "string",
+            "description": "ID of the refresh run this status describes. A refresh request's audit event (MQ_REFRESH_REQUESTED) names the same ID as its subject's requestId. Absent from a data-rest that does not say.",
+            "nullable": true,
+            "example": "6f1c2a7e-3b9d-4f0a-9c1e-2d8b7a5e4f10"
           }
         },
         "description": "Status and schedule information for a materialized query"
@@ -25534,6 +28135,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "cached": {
+            "type": "boolean"
           },
           "isCached": {
             "type": "boolean",
@@ -25762,20 +28366,9 @@
       "ProblemCause": {
         "type": "object",
         "properties": {
-          "system": {
-            "type": "string",
-            "example": "connector"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
           "location": {
             "type": "object",
             "properties": {
-              "step": {
-                "type": "string"
-              },
               "column": {
                 "type": "integer",
                 "format": "int32"
@@ -25783,6 +28376,9 @@
               "line": {
                 "type": "integer",
                 "format": "int32"
+              },
+              "step": {
+                "type": "string"
               }
             }
           },
@@ -25802,6 +28398,14 @@
           },
           "code": {
             "type": "string"
+          },
+          "system": {
+            "type": "string",
+            "example": "connector"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "description": "What another system said when it is the one that failed: a connector, the query engine, a flow step."
@@ -25813,16 +28417,16 @@
         ],
         "type": "object",
         "properties": {
-          "pointer": {
-            "type": "string",
-            "description": "JSON pointer to the field, such as /name."
-          },
           "code": {
             "type": "string",
             "description": "REQUIRED, INVALID \u2026"
           },
           "detail": {
             "type": "string"
+          },
+          "pointer": {
+            "type": "string",
+            "description": "JSON pointer to the field, such as /name."
           }
         }
       },
@@ -25837,17 +28441,6 @@
         ],
         "type": "object",
         "properties": {
-          "title": {
-            "type": "string",
-            "description": "A short, fixed name for the code."
-          },
-          "traceId": {
-            "type": "string",
-            "description": "Quote it to support; it finds the request's record."
-          },
-          "cause": {
-            "$ref": "#/components/schemas/ProblemCause"
-          },
           "retryable": {
             "type": "boolean",
             "description": "Whether the same request may succeed later as it is."
@@ -25939,6 +28532,17 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Values that belong to the code, listed on its page."
+          },
+          "title": {
+            "type": "string",
+            "description": "A short, fixed name for the code."
+          },
+          "traceId": {
+            "type": "string",
+            "description": "Quote it to support; it finds the request's record."
+          },
+          "cause": {
+            "$ref": "#/components/schemas/ProblemCause"
           }
         },
         "description": "RFC 9457 problem details, as every Peaka service answers a failure."
