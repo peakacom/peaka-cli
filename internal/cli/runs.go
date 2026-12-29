@@ -187,7 +187,8 @@ func waitSeconds(d time.Duration) int {
 }
 
 // untilRows follows a run that has no rows yet until it has some, ends, or the wait is over: then the answer is the
-// run's cursor, read on with `peaka runs next`.
+// run's cursor, read on with `peaka runs next`. Only the run's first page names the tables it reads and how, so they
+// are kept for the page answered with: without them a slow live read would be taken for the whole table.
 func untilRows(ctx context.Context, client *api.Client, project string, page *queryPage, l runLimits, started time.Time) (*queryPage, error) {
 	for len(page.Data) == 0 && page.NextURI != "" {
 		left := l.Wait - time.Since(started)
@@ -198,8 +199,12 @@ func untilRows(ctx context.Context, client *api.Client, project string, page *qu
 		if err != nil {
 			return page, nil
 		}
+		tables := page.Tables
 		if page, err = readRun(ctx, client, project, queryID, p, l, left); err != nil {
 			return nil, err
+		}
+		if len(page.Tables) == 0 {
+			page.Tables = tables
 		}
 	}
 	return page, nil
